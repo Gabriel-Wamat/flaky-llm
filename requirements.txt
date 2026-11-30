@@ -1,0 +1,9 @@
+pytest
+pytest-repeat
+pytest-xdist
+pytest-randomly
+scikit-learn
+pandas
+requests
+anthropic
+openai

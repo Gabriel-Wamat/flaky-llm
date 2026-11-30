@@ -1,0 +1,28 @@
+id,repo,commit_fix,data,teste_ou_modulo,categoria_causa,onde_corrigiu,estrategia,tipo_estrategia
+C01,pytest,7edc6b039,2026-10-08,testing/test_debugging.py::TestPDB::test_pdb_and_capsys,Espera assíncrona,teste,aguardar prompt antes do EOF,corrige causa
+C02,pytest,7edc6b039,2026-10-08,testing/test_terminal.py::...slow_teardown_does_not_leak,Tempo,teste,relaxar limite 0.1s->0.3s,contorna
+C03,pytest,3ad434465,2023-01-06,src/_pytest/junitxml.py (criação de diretório),Concorrência,código,makedirs(exist_ok=True),corrige causa
+C04,pytest,b47b488e3,2020-08-23,testing/logging/test_reporting.py::test_collection_collect_only_live_logging,Tempo,teste,relaxar regex de duração,contorna
+C05,pytest,c8cfff6de,2020-07-01,testing/acceptance_test.py::test_warn_on_async_function,Dependência de ordem,teste,fechar corrotina p/ não vazar warning,corrige causa
+C06,pytest,1ae4182e1,2020-06-26,testing/test_stepwise.py,Vazamento de recurso,teste,filtrar ResourceWarning do stderr,contorna
+C07,pytest,94400a68b,2020-05-05,src/_pytest/terminal.py (resumo de warnings),Coleção sem ordem,código,Counter->OrderedDict,corrige causa
+C08,pytest,5a5fd01eb,2020-04-09,testing/test_faulthandler.py::test_timeout[True],Concorrência,teste,skip,contorna
+C09,pytest,c3e6e2e8c,2020-04-06,testing/acceptance_test.py::TestDurations,Tempo,teste+código,tempo simulado (mock),corrige causa
+C10,pytest,81a9df6ed,2020-02-21,testing/test_faulthandler.py::test_timeout,Tempo,teste,aumentar sleep no CI,contorna
+C11,pytest,1780924b2,2020-05-22,testing/test_junitxml.py (testes de tempo),Tempo,teste+código,módulo _pytest.timing + mock,corrige causa
+C12,pytest,0db9dade6,2019-08-10,testing/test_pastebin.py::test_non_ascii_paste_text,Rede,teste,mock de urlopen,corrige causa
+C13,pytest,0bccfc44a;5d79baf3f,2018-12-12,testing/test_junitxml.py::test_setup_error_captures (tempo),Tempo,teste,ajustar arredondamento e sleeps (2 tentativas),contorna
+C14,pytest,480814584,2018-10-14,testing/python/fixture.py::test_request_garbage (xdist),Vazamento de recurso,teste,xfail com xdist,contorna
+C15,pytest,fa76a5c8f;5ea647a24,2018-05-04,testing/python/fixture.py::test_request_garbage (Windows/Py2),Dependência de plataforma,teste,oráculo robusto (safe_str->isinstance),corrige causa
+C16,pytest,486ded3fc,2018-10-14,testing/acceptance_test.py::TestDurations,Tempo,teste,remover asserção,contorna
+C17,pytest,6e57d123b,2018-07-22,testing/python/metafunc.py::test_idval_hypothesis,Aleatoriedade,teste,xfail no Windows,contorna
+C18,pytest,f8f22d29e,2018-11-12,testing/test_stepwise.py,Dependência de ordem,teste,isolar cache_dir,corrige causa
+C19,pytest,a546a612b,2017-07-25,src/_pytest/fixtures.py (reorder_items),Coleção sem ordem,código,set->OrderedDict,corrige causa
+C20,pytest,04deea3c6,2015-09-29,testing/test_tmpdir.py (get_user fallback),Dependência de ambiente,teste,fixture que limpa variáveis de ambiente,corrige causa
+C21,pytest,438ea8613,2015-07-04,testing/test_junitxml.py::test_timing_function,Tempo,teste,arredondar valor medido,contorna
+C22,flask,6d65595a,2021-10-05,tests/test_cli.py::test_lazy_load_error,Concorrência,teste,esperar lock da thread de carga,corrige causa
+C23,flask,b2b60450,2021-10-05,tests/test_cli.py::test_lazy_load_error (PyPy),Concorrência,teste,xfail no PyPy,contorna
+C24,flask,cf3089a8,2020-08-13,src/flask/cli.py::find_best_app,Coleção sem ordem,código,set->tupla,corrige causa
+C25,requests,b227e3cb,2021-07-28,tests/testserver/server.py,Dependência de plataforma,teste,listen(0)->listen(5),corrige causa
+C26,requests,80aee7a2,2015-02-04,test_requests.py::test_connection_error_invalid_port,Rede,teste,timeout=1,contorna
+C27,requests,5e861033,2016-05-29,tests/test_requests.py::test_auth_is_stripped_on_redirect_off_host,Rede,teste,xfail sem internet,contorna

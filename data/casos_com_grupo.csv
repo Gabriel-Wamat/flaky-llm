@@ -1,0 +1,28 @@
+id,repo,commit,data,test,categoria,onde_corrigiu,estrategia_desc,estrategia,commits,grupo
+C01,pytest-dev/pytest,7edc6b039,2026-10-08,testing/test_debugging.py::TestPDB::test_pdb_and_capsys,Espera assíncrona,teste,aguardar prompt antes do EOF,corrige,7edc6b039,pos_cutoff
+C02,pytest-dev/pytest,7edc6b039,2026-10-08,testing/test_terminal.py::...slow_teardown_does_not_leak,Tempo,teste,relaxar limite 0.1s->0.3s,contorna,7edc6b039,pos_cutoff
+C03,pytest-dev/pytest,3ad434465,2023-01-06,src/_pytest/junitxml.py (criação de diretório),Concorrência,código,makedirs(exist_ok=True),corrige,3ad434465,pre_cutoff
+C04,pytest-dev/pytest,b47b488e3,2020-08-23,testing/logging/test_reporting.py::test_collection_collect_only_live_logging,Tempo,teste,relaxar regex de duração,contorna,b47b488e3,pre_cutoff
+C05,pytest-dev/pytest,c8cfff6de,2020-07-01,testing/acceptance_test.py::test_warn_on_async_function,Dependência de ordem,teste,fechar corrotina p/ não vazar warning,corrige,c8cfff6de,pre_cutoff
+C06,pytest-dev/pytest,1ae4182e1,2020-06-26,testing/test_stepwise.py,Vazamento de recurso,teste,filtrar ResourceWarning do stderr,contorna,1ae4182e1,pre_cutoff
+C07,pytest-dev/pytest,94400a68b,2020-05-05,src/_pytest/terminal.py (resumo de warnings),Coleção sem ordem,código,Counter->OrderedDict,corrige,94400a68b,pre_cutoff
+C08,pytest-dev/pytest,5a5fd01eb,2020-04-09,testing/test_faulthandler.py::test_timeout[True],Concorrência,teste,skip,contorna,5a5fd01eb,pre_cutoff
+C09,pytest-dev/pytest,c3e6e2e8c,2020-04-06,testing/acceptance_test.py::TestDurations,Tempo,teste+código,tempo simulado (mock),corrige,c3e6e2e8c,pre_cutoff
+C10,pytest-dev/pytest,81a9df6ed,2020-02-21,testing/test_faulthandler.py::test_timeout,Tempo,teste,aumentar sleep no CI,contorna,81a9df6ed,pre_cutoff
+C11,pytest-dev/pytest,1780924b2,2020-05-22,testing/test_junitxml.py (testes de tempo),Tempo,teste+código,módulo _pytest.timing + mock,corrige,1780924b2,pre_cutoff
+C12,pytest-dev/pytest,0db9dade6,2019-08-10,testing/test_pastebin.py::test_non_ascii_paste_text,Rede,teste,mock de urlopen,corrige,0db9dade6,pre_cutoff
+C13,pytest-dev/pytest,0bccfc44a,2018-12-12,testing/test_junitxml.py::test_setup_error_captures (tempo),Tempo,teste,ajustar arredondamento e sleeps (2 tentativas),contorna,0bccfc44a;5d79baf3f,pre_cutoff
+C14,pytest-dev/pytest,480814584,2018-10-14,testing/python/fixture.py::test_request_garbage (xdist),Vazamento de recurso,teste,xfail com xdist,contorna,480814584,pre_cutoff
+C15,pytest-dev/pytest,fa76a5c8f,2018-05-04,testing/python/fixture.py::test_request_garbage (Windows/Py2),Dependência de plataforma,teste,oráculo robusto (safe_str->isinstance),corrige,fa76a5c8f;5ea647a24,pre_cutoff
+C16,pytest-dev/pytest,486ded3fc,2018-10-14,testing/acceptance_test.py::TestDurations,Tempo,teste,remover asserção,contorna,486ded3fc,pre_cutoff
+C17,pytest-dev/pytest,6e57d123b,2018-07-22,testing/python/metafunc.py::test_idval_hypothesis,Aleatoriedade,teste,xfail no Windows,contorna,6e57d123b,pre_cutoff
+C18,pytest-dev/pytest,f8f22d29e,2018-11-12,testing/test_stepwise.py,Dependência de ordem,teste,isolar cache_dir,corrige,f8f22d29e,pre_cutoff
+C19,pytest-dev/pytest,a546a612b,2017-07-25,src/_pytest/fixtures.py (reorder_items),Coleção sem ordem,código,set->OrderedDict,corrige,a546a612b,pre_cutoff
+C20,pytest-dev/pytest,04deea3c6,2015-09-29,testing/test_tmpdir.py (get_user fallback),Dependência de ambiente,teste,fixture que limpa variáveis de ambiente,corrige,04deea3c6,pre_cutoff
+C21,pytest-dev/pytest,438ea8613,2015-07-04,testing/test_junitxml.py::test_timing_function,Tempo,teste,arredondar valor medido,contorna,438ea8613,pre_cutoff
+C22,pallets/flask,6d65595a,2021-10-05,tests/test_cli.py::test_lazy_load_error,Concorrência,teste,esperar lock da thread de carga,corrige,6d65595a,pre_cutoff
+C23,pallets/flask,b2b60450,2021-10-05,tests/test_cli.py::test_lazy_load_error (PyPy),Concorrência,teste,xfail no PyPy,contorna,b2b60450,pre_cutoff
+C24,pallets/flask,cf3089a8,2020-08-13,src/flask/cli.py::find_best_app,Coleção sem ordem,código,set->tupla,corrige,cf3089a8,pre_cutoff
+C25,psf/requests,b227e3cb,2021-07-28,tests/testserver/server.py,Dependência de plataforma,teste,listen(0)->listen(5),corrige,b227e3cb,pre_cutoff
+C26,psf/requests,80aee7a2,2015-02-04,test_requests.py::test_connection_error_invalid_port,Rede,teste,timeout=1,contorna,80aee7a2,pre_cutoff
+C27,psf/requests,5e861033,2016-05-29,tests/test_requests.py::test_auth_is_stripped_on_redirect_off_host,Rede,teste,xfail sem internet,contorna,5e861033,pre_cutoff

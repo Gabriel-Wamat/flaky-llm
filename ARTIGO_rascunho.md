@@ -1,0 +1,205 @@
+# Detecção e Mitigação de Testes Flaky com LLMs: um estudo empírico em projetos Python
+
+**Disciplina:** Fundamentos de Testes de Software — 2026.2
+**Equipe:** [PREENCHER nomes]
+**Repositório:** [PREENCHER URL do GitHub]
+
+> Marcadores `[RESULTADO]` indicam números que saem de `scripts/metrics_qp1.py` e `scripts/qp2_qp3.py`
+> depois de rodar `run_llm.py`. Todo o resto do texto já está completo.
+
+## Resumo
+
+Testes *flaky* passam e falham sobre o mesmo código, o que invalida o pressuposto de determinismo da verificação dinâmica e mina a confiança na integração contínua. Este trabalho investiga em que medida um modelo de linguagem de grande porte (LLM) consegue (i) diagnosticar a causa raiz de testes instáveis, (ii) corrigi-los e (iii) fazê-lo sem introduzir nova instabilidade. Mineramos 29.991 commits de três projetos Python amplamente usados (pytest, flask e requests) e curamos manualmente 27 casos reais de correção de *flakiness*. Classificamos cada caso pela taxonomia de Luo et al. e pelo tipo de correção: se ela elimina a causa ou apenas contorna o sintoma. Avaliamos o Claude Opus 5.5 com dois níveis de contexto (Zero-Shot e Context-Aware) e comparamos o resultado com um baseline de palavras-chave. Os dados mostram que 13 das 27 correções humanas apenas contornam o sintoma (6 de 8 nos casos de tempo), o que torna o patch humano um gabarito fraco para medir correções. O piloto de reexecução mostrou que 50 repetições são insuficientes e que a falha só se manifesta sob carga. O baseline acertou a categoria em 40,7% dos casos (macro-F1 = 0,34; MCC = 0,27). [RESULTADO: desempenho do LLM em QP1–QP3 em uma frase.]
+
+## 1. Introdução
+
+A execução de um caso de teste sobre um estado invariante do programa deveria produzir sempre o mesmo veredito. Testes *flaky* (instáveis) quebram esse pressuposto: o mesmo teste, sobre o mesmo código, ora passa, ora falha. Na prática, desenvolvedores passam a reexecutar falhas até que "fiquem verdes", ignoram alarmes reais e perdem confiança na suíte (Luo et al., 2014; Parry et al., 2021).
+
+À luz do modelo RIP (*Reachability, Infection, Propagation*; Ammann e Offutt), a instabilidade tem uma assinatura característica. O trecho defeituoso é **sempre alcançado**, mas a **infecção** do estado depende de fatores fora do controle do teste, como escalonamento de threads, relógio, rede ou ordem de execução. Por isso a **propagação** até o oráculo é intermitente. Diagnosticar a causa exige, portanto, raciocinar sobre o que *poderia* variar entre execuções, algo difícil de capturar com análises estáticas simples.
+
+LLMs vêm sendo propostos para tarefas de manutenção de testes, como classificar categorias de *flakiness* e sugerir reparos (Fatima et al., 2024). Ainda faltam evidências em projetos Python reais sobre três pontos: se o modelo identifica a causa, se a correção funciona e se ela elimina a causa ou apenas esconde o sintoma. Este estudo investiga três questões de pesquisa:
+
+- **QP1 (Diagnóstico):** quão bem um LLM diagnostica a categoria da causa raiz de testes *flaky*, comparado a uma abordagem tradicional?
+- **QP2 (Correção):** o LLM gera correções que executam e estabilizam o teste? Quão próximas elas são das correções humanas, e quantas eliminam a causa em vez de contorná-la?
+- **QP3 (Injeção):** com que frequência as correções do LLM introduzem nova instabilidade?
+
+**Contribuições:** (i) um conjunto curado de 27 casos reais de correção de *flakiness* em pytest, flask e requests, com categoria e tipo de correção; (ii) um protocolo de reexecução controlada que varia a ordem **e a carga** da máquina; (iii) uma avaliação de LLM em dois níveis de contexto; e (iv) scripts e dados públicos para replicação.
+
+## 2. Motivação
+
+**Exemplo real.** O teste `TestPDB::test_pdb_and_capsys` do pytest (caso C01) inicia um processo filho com o depurador, envia um comando e, logo após ver a saída esperada, envia EOF:
+
+```python
+child = pytester.spawn_pytest(str(p1))
+child.expect("test_1")
+child.send("capsys.readouterr()\n")
+child.expect("hello1")
+child.sendeof()          # EOF enviado antes de o pdb voltar ao prompt
+child.read()
+```
+
+Se o pdb ainda está processando o comando, o EOF se perde e o filho fica esperando entrada até o *timeout* do pexpect. A falha ocorria em cerca de 1 a cada 85 execuções no CI. No nosso piloto, ela apareceu 2 vezes em 300 execuções, e só com a máquina sobrecarregada (Seção 4.2). A correção dos mantenedores (commit `7edc6b039`, out/2026) espera o próximo prompt `(Pdb)` antes do EOF. Essa correção **elimina a causa**: sincroniza o teste com o processo em vez de torcer para que ele seja rápido.
+
+**Limitações das práticas atuais.** O mesmo commit corrigiu um segundo teste (C02), mas de outra forma: o limite de tempo foi **afrouxado de 0,1 s para 0,3 s**. Essa correção **contorna o sintoma**, porque o não-determinismo continua e o teste só tolera mais variação. No nosso conjunto, 13 das 27 correções humanas são desse tipo: limites mais folgados, asserções removidas, `skip` ou `xfail`.
+
+**Consequências.** (1) Testes contornados continuam frágeis e podem voltar a falhar em máquinas mais lentas. (2) Testes marcados como `skip`/`xfail` deixam de verificar o comportamento. (3) Para quem avalia ferramentas de reparo, usar o patch humano como gabarito **premia quem esconde o sintoma** e penaliza quem resolve a causa. Esta última observação orientou o desenho da nossa QP2.
+
+## 3. Metodologia
+
+### 3.1 Objetivo
+
+Seguindo o modelo GQM: **analisar** um LLM **com o propósito de** avaliar sua capacidade de diagnóstico e reparo **com respeito a** testes *flaky* reais **do ponto de vista** do desenvolvedor que mantém a suíte, **no contexto de** projetos Python de código aberto.
+
+### 3.2 Seleção da amostra
+
+**Projetos.** Escolhemos projetos Python de grande porte e ampla adoção, com CI ativo, suítes xUnit (pytest/unittest) e correções de *flakiness* confirmadas: **pytest-dev/pytest**, **pallets/flask** e **psf/requests**.
+
+**Mineração.** Varremos o histórico completo de cada repositório (`git log -i -E --grep`) com os termos *flaky, flakey, non-deterministic, race condition, random failure, intermittent, unstable test, sporadic*. No requests nenhum commit usa esses termos, então ampliamos a busca para *socket, timeout* e testes que dependem de internet. Cada commit retornado foi conferido manualmente. Descartamos merges que repetem o título do PR, mudanças de documentação e usos da palavra em outro contexto. Tentativas sucessivas de corrigir a mesma causa foram agrupadas em um único caso.
+
+| Repositório | Commits | Retornados pela busca | Casos confirmados |
+|---|---:|---:|---:|
+| pytest-dev/pytest | 17.929 | 77 | 21 |
+| pallets/flask | 5.566 | 4 | 3 |
+| psf/requests | 6.496 | 0 | 3* |
+| **Total** | **29.991** | **81** | **27** |
+
+\* encontrados com a busca ampliada.
+
+**Classificação.** Cada caso recebeu (a) uma **categoria de causa** baseada na taxonomia de Luo et al. (2014), entre 10 categorias (Tempo, Concorrência, Coleção sem ordem, Rede, Dependência de ordem, Vazamento de recurso, Dependência de plataforma, Espera assíncrona, Aleatoriedade e Dependência de ambiente), e (b) o **tipo de correção**: *corrige a causa* (ordenar coleção, simular tempo com mock, sincronizar) ou *contorna o sintoma* (limite mais folgado, asserção removida, skip/xfail). Um segundo integrante refaz a classificação às cegas (`scripts/kappa.py`), e reportamos o kappa de Cohen.
+
+### 3.3 Coleta de dados
+
+1. **Estado vulnerável.** Para cada caso, o código é extraído do estado imediatamente anterior à correção (`commit~1`). Quando o CSV indica só o módulo ou a classe, usamos as funções que o patch de correção alterou.
+2. **Prompts.** Usamos duas estratégias (`scripts/prompts.py`):
+   - **Zero-Shot:** papel de especialista em QA e apenas o código da função.
+   - **Context-Aware:** papel de pesquisador sênior de QA, a função, as fixtures do módulo, os logs de CI (quando disponíveis) e o diff do último commit que tocou o arquivo **antes** da correção. O diff do próprio fix nunca é enviado, para evitar vazamento da resposta.
+
+   Nos dois casos o modelo responde em JSON com `is_flaky`, `categoria`, `root_cause`, `fix_type` e `fixed_test_code`. São 27 casos × 2 estratégias = **54 prompts**.
+3. **Modelo.** Usamos o Claude Opus 5.5 (`claude-opus-5-5`) via API da Anthropic, com *effort* `high` e uma execução por prompt. Esse modelo não aceita o parâmetro `temperature`, então a reprodutibilidade vem de fixar modelo, *effort* e prompts, e as respostas brutas ficam salvas em `results/`.
+4. **Reexecução controlada.** O teste é executado isoladamente no `commit~1`, antes e depois de aplicar a correção do LLM, com pytest-repeat (repetições), pytest-xdist (paralelismo) e pytest-randomly (ordem). Cada caso roda **sem e com sobrecarga de CPU**, com ≥ 300 repetições (`scripts/reexec.py`). Casos que não reproduzem a falha são marcados como "não reproduzidos" e excluídos da Taxa de Reversão.
+5. **Baseline.** O baseline tradicional é uma heurística de palavras-chave sobre o nome do teste e do módulo (`scripts/baseline.py`), por exemplo *timeout/sleep* → Tempo e *thread/lock* → Concorrência. Quando nenhuma regra casa, ele prevê a classe majoritária.
+
+### 3.4 Métricas
+
+| QP | Métrica | Definição |
+|---|---|---|
+| QP1 | Precisão, Revocação, F1 (por categoria, micro e macro) | acerto da categoria prevista frente à curada |
+| QP1 | MCC | correlação multiclasse, robusta ao desbalanceamento |
+| QP2 | Pass@1 | a primeira correção gerada coleta e executa sem erro |
+| QP2 | Taxa de Reversão (*flip rate*) | fração dos casos reproduzidos que passam em 100% das reexecuções após a correção |
+| QP2 | Overlap textual e de AST | similaridade (difflib) entre o diff do LLM e o patch humano |
+| QP2 | Proporção corrige/contorna | tipo da correção do LLM (autodeclarado e pela heurística `is_masking`) frente ao humano |
+| QP3 | Taxa de Injeção de Instabilidade | fração de testes estáveis de controle que passam a falhar após a refatoração do LLM |
+| QP3 | Custo | latência por chamada e tokens de entrada e saída |
+
+A AUC, prevista na Entrega 2, exige testes estáveis rotulados como controle e um escore de probabilidade. Como a amostra só contém testes instáveis, ela fica condicionada à criação de `data/controles.csv` (ver Seção 7).
+
+## 4. Resultados
+
+### 4.1 Caracterização dos casos
+
+| Categoria | Corrige a causa | Contorna | Total |
+|---|---:|---:|---:|
+| Tempo | 2 | 6 | 8 |
+| Concorrência | 2 | 2 | 4 |
+| Coleção sem ordem | 3 | 0 | 3 |
+| Rede | 1 | 2 | 3 |
+| Dependência de ordem | 2 | 0 | 2 |
+| Dependência de plataforma | 2 | 0 | 2 |
+| Vazamento de recurso | 0 | 2 | 2 |
+| Espera assíncrona | 1 | 0 | 1 |
+| Aleatoriedade | 0 | 1 | 1 |
+| Dependência de ambiente | 1 | 0 | 1 |
+| **Total** | **14** | **13** | **27** |
+
+Problemas de **tempo** são os mais comuns (8/27), e neles os desenvolvedores contornam mais do que corrigem (6 de 8). **Coleção sem ordem** e **dependência de ordem**, ao contrário, foram sempre corrigidas na causa: trocar `set` por estrutura ordenada é barato e definitivo. Em 21 dos 27 casos só o código de teste foi alterado; em 4, só o código de produção; em 2, ambos. A amostra é desbalanceada: 21 dos 27 casos (78%) vêm do pytest.
+
+### 4.2 Piloto de reexecução controlada
+
+| Teste | Estado | Workers | Execuções | Falhas |
+|---|---|---:|---:|---:|
+| test_pdb_and_capsys | commit~1 | 8 (sobrecarga) | 300 | 2 |
+| test_pdb_and_capsys | commit~1 | 2 | 300 | 0 |
+| test_pdb_and_capsys | após fix | 8 (sobrecarga) | 300 | 0 |
+| test_pdb_and_capsys | após fix | 2 | 300 | 0 |
+| slow_teardown_does_not_leak | commit~1 | 2 | 50 | 0 |
+| slow_teardown_does_not_leak | após fix | 2 | 50 | 0 |
+
+O ambiente foi Linux, Python 3.13 e 2 CPUs. Com taxa de falha p ≈ 0,67%, 50 execuções detectam a instabilidade com só ≈ 28% de probabilidade, e 300 com ≈ 87%. Para 95% são necessárias ≈ 448 execuções (`reexec.py n --p 0.0067`).
+
+### 4.3 QP1: Diagnóstico
+
+| Abordagem | Acurácia | micro-F1 | macro-F1 | MCC |
+|---|---:|---:|---:|---:|
+| Baseline (palavras-chave) | 0,407 | 0,407 | 0,340 | 0,272 |
+| LLM Zero-Shot | [RESULTADO] | [RESULTADO] | [RESULTADO] | [RESULTADO] |
+| LLM Context-Aware | [RESULTADO] | [RESULTADO] | [RESULTADO] | [RESULTADO] |
+
+O baseline acerta bem Tempo (revocação 0,75), porque nomes como *timing* e *duration* são explícitos. Ele zera, porém, Concorrência, Dependência de ordem e Vazamento de recurso, cujos nomes de teste não revelam a causa. A tabela por categoria fica em `results/qp1_baseline.txt` e `results/<modelo>/qp1_*.csv`. [RESULTADO: categorias em que o LLM supera o baseline e efeito do contexto adicional.]
+
+### 4.4 QP2: Correção
+
+| Estratégia | Pass@1 | Taxa de Reversão | Overlap textual | LLM contorna | Humano contorna |
+|---|---:|---:|---:|---:|---:|
+| Zero-Shot | [RESULTADO] | [RESULTADO] | [RESULTADO] | [RESULTADO] | 13/27 (48%) |
+| Context-Aware | [RESULTADO] | [RESULTADO] | [RESULTADO] | [RESULTADO] | 13/27 (48%) |
+
+### 4.5 QP3: Injeção de instabilidade e custo
+
+[RESULTADO: taxa de injeção nos controles, latência média por chamada e tokens totais e custo estimado em US$.]
+
+## 5. Discussão
+
+**O gabarito humano é imperfeito.** Quase metade das correções humanas contorna o sintoma. Um LLM que elimina a causa, por exemplo trocando um limite de tempo por um relógio simulado, terá *baixo* overlap com um patch que só aumentou o limite, mesmo sendo uma correção melhor. Por isso não tratamos o overlap como medida de qualidade isolada: ele deve ser lido junto com a Taxa de Reversão e com a proporção corrige/contorna. [RESULTADO: o LLM contorna mais ou menos que os humanos?]
+
+**A instabilidade depende do ambiente, não só do código.** No piloto, a mesma falha não aparece com 2 workers e aparece com 8. Isso é coerente com o modelo RIP: o trecho é sempre alcançado, mas a infecção depende do escalonamento. O pytest-randomly perturba apenas a ordem, então protocolos que não variam a carga subestimam a *flakiness*. Isso afeta também a validação de correções: um "0 falhas em 50 execuções" não prova estabilidade.
+
+**Contexto ajuda onde o código não fala por si.** Categorias como Tempo e Coleção sem ordem deixam marcas no próprio código (`time.sleep`, `set`). Concorrência e Espera assíncrona dependem do comportamento em execução, e é aí que logs e histórico deveriam fazer diferença entre Zero-Shot e Context-Aware. [RESULTADO: confirmar ou refutar com a QP1 por categoria.] Uma limitação prática é que poucos casos antigos têm logs de CI preservados, o que reduz o contexto real disponível.
+
+**Implicações práticas.** (1) Ferramentas de reparo devem ser avaliadas pela estabilidade obtida e pelo tipo de correção, não pela semelhança com o patch humano. (2) Times devem desconfiar de correções que só aumentam limites ou marcam `xfail`, venham elas de humanos ou de LLMs. (3) O uso de LLMs nessa tarefa já é real: o commit que corrigiu C01 e C02 tem o Claude Opus 5.5 como coautor.
+
+## 6. Ameaças à validade
+
+- **Contaminação (validade interna).** Os commits são públicos e podem estar no treino do modelo. Separamos os casos pela data de corte do modelo (`split_cutoff.py`): 25 são anteriores e só 2 são posteriores (C01 e C02). Além disso, **esses 2 casos foram corrigidos com coautoria do próprio Claude Opus 5.5**. O gabarito deles foi escrito pelo modelo avaliado, o que tende a inflar o overlap e impede usá-los como grupo "limpo". Reportamos esses casos separadamente.
+- **Classificação manual (validade de construto).** Categoria e tipo de correção foram atribuídos por uma pessoa. Mitigamos com um segundo anotador às cegas e kappa de Cohen: [RESULTADO kappa].
+- **Heurísticas.** A heurística `is_masking` e o baseline por palavras-chave são aproximações. [PREENCHER: validar manualmente uma amostra das classificações da `is_masking` e reportar a concordância.] Um baseline mais forte (ex.: FlakeFlagger, iDFlakies) fica como trabalho futuro.
+- **Não determinismo do LLM.** Fizemos uma execução por prompt com *effort* fixo. Repetir as chamadas daria a variância entre execuções.
+- **Amostra (validade externa).** n = 27, com 78% dos casos do pytest. As métricas por categoria se baseiam em 1 a 8 casos, então o estudo é exploratório e não generaliza para outros ecossistemas.
+- **Reprodutibilidade.** Casos de 2015 a 2018 dependem de versões antigas do Python e de bibliotecas. Eles entram na QP1, que é estática, mas podem ficar fora da Taxa de Reversão. Falhas específicas de Windows ou PyPy podem não reproduzir em Linux.
+
+## 7. Trabalhos relacionados
+
+**Estudos empíricos.** Luo et al. (2014) analisaram 201 correções de testes *flaky* em projetos Apache e propuseram a taxonomia de causas que adotamos. Gruber et al. (2021) conduziram o primeiro estudo em larga escala de *flakiness* em Python e encontraram a dependência de ordem como causa frequente. Parry et al. (2021) sintetizam a literatura de causas, detecção e mitigação.
+
+**Detecção por reexecução.** DeFlaker (Bell et al., 2018) detecta testes instáveis cruzando falhas com cobertura de código alterado. iDFlakies (Lam et al., 2019) reexecuta suítes em ordens aleatórias para separar testes dependentes de ordem. Shaker (Silva et al., 2020) adiciona ruído de carga para expor *flakiness* de concorrência, mesma intuição que confirmamos no piloto.
+
+**Predição sem reexecução.** FlakeFlagger (Alshammari et al., 2021) prevê *flakiness* a partir de características estáticas e dinâmicas do teste. Flakify (Fatima et al., 2023) usa um modelo de linguagem (CodeBERT) só sobre o código do teste. FlakyCat (Akli et al., 2023) classifica a **categoria** da causa com aprendizado *few-shot*, tarefa análoga à nossa QP1.
+
+**Reparo.** iFixFlakies (Shi et al., 2019) corrige automaticamente testes dependentes de ordem reaproveitando código de outros testes. FlakyFix (Fatima et al., 2024) usa LLMs para prever a categoria de correção e reparar o código do teste.
+
+**Diferencial deste trabalho.** Avaliamos diagnóstico **e** reparo em projetos Python com execução real, variamos a carga na validação e separamos correções que eliminam a causa das que só contornam o sintoma. Essa distinção expõe a fragilidade do patch humano como gabarito.
+
+## 8. Conclusão e trabalhos futuros
+
+Curamos 27 casos reais de testes *flaky* em pytest, flask e requests e avaliamos um LLM no diagnóstico e no reparo desses casos. Três achados independem do modelo: (1) quase metade das correções humanas apenas contorna o sintoma, o que compromete o patch humano como gabarito; (2) a instabilidade pode depender da carga da máquina, e protocolos de 50 repetições sem carga a subestimam; (3) a busca por palavras-chave em mensagens de commit é ruidosa e enviesada para projetos que usam o termo *flaky*. [RESULTADO: principais números do LLM em QP1–QP3.]
+
+**Trabalhos futuros:** ampliar flask e requests minerando títulos e descrições de PRs e issues (`scripts/mine_github.py`); comparar mais modelos e repetir as chamadas; criar testes estáveis de controle para medir AUC e a injeção de instabilidade; substituir o baseline por ferramentas como FlakeFlagger ou iDFlakies.
+
+## Disponibilidade dos artefatos
+
+Scripts, casos curados (`data/casos_flaky.csv`), prompts (`prompts_out/`), respostas brutas do modelo e resultados (`results/`) estão em [PREENCHER URL]. O `README.md` descreve a ordem de execução.
+
+## Referências
+
+- Akli, A.; Haben, G.; Habchi, S.; Papadakis, M.; Le Traon, Y. FlakyCat: Predicting Flaky Tests Categories using Few-Shot Learning. AST 2023.
+- Alshammari, A.; Morris, C.; Hilton, M.; Bell, J. FlakeFlagger: Predicting Flakiness Without Rerunning Tests. ICSE 2021.
+- Ammann, P.; Offutt, J. Introduction to Software Testing. 2. ed. Cambridge University Press, 2016.
+- Bell, J.; Legunsen, O.; Hilton, M.; Eloussi, L.; Yung, T.; Marinov, D. DeFlaker: Automatically Detecting Flaky Tests. ICSE 2018.
+- Fatima, S.; Ghaleb, T. A.; Briand, L. Flakify: A Black-Box, Language Model-Based Predictor for Flaky Tests. IEEE TSE, 2023.
+- Fatima, S.; Hemmati, H.; Briand, L. FlakyFix: Using Large Language Models for Predicting Flaky Test Fix Categories and Test Code Repair. IEEE TSE, 2024.
+- Gruber, M.; Lukasczyk, S.; Kroiß, F.; Fraser, G. An Empirical Study of Flaky Tests in Python. ICST 2021.
+- Lam, W.; Oei, R.; Shi, A.; Marinov, D.; Xie, T. iDFlakies: A Framework for Detecting and Partially Classifying Flaky Tests. ICST 2019.
+- Luo, Q.; Hariri, F.; Eloussi, L.; Marinov, D. An Empirical Analysis of Flaky Tests. FSE 2014.
+- Parry, O.; Kapfhammer, G. M.; Hilton, M.; McMinn, P. A Survey of Flaky Tests. ACM TOSEM, 2021.
+- Shi, A.; Lam, W.; Oei, R.; Xie, T.; Marinov, D. iFixFlakies: A Framework for Automatically Fixing Order-Dependent Flaky Tests. ESEC/FSE 2019.
+- Silva, D.; Teixeira, L.; d'Amorim, M. Shake It! Detecting Flaky Tests Caused by Concurrency with Shaker. ICSME 2020.

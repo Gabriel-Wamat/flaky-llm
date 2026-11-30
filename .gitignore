@@ -1,0 +1,9 @@
+# ambiente e segredos (NUNCA subir a chave da API)
+.venv/
+.env
+__pycache__/
+*.pyc
+
+# clones dos projetos analisados e worktrees da reexecução (recriados pelos scripts)
+repos/
+worktrees/
