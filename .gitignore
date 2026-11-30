@@ -7,3 +7,8 @@ __pycache__/
 # clones dos projetos analisados e worktrees da reexecução (recriados pelos scripts)
 repos/
 worktrees/
+
+# versões exportadas do artigo e conversores (ficam só locais por enquanto)
+ARTIGO_flaky_llm.*
+scripts/md2docx.js
+scripts/md2html.py

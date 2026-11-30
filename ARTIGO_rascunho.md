@@ -8,6 +8,8 @@
 
 Testes *flaky* passam e falham sobre o mesmo código, o que invalida o pressuposto de determinismo da verificação dinâmica e mina a confiança na integração contínua. Este trabalho investiga em que medida um modelo de linguagem de grande porte (LLM) consegue (i) diagnosticar a causa raiz de testes instáveis, (ii) corrigi-los e (iii) fazê-lo sem introduzir nova instabilidade. Mineramos 29.991 commits de três projetos Python amplamente usados (pytest, flask e requests) e curamos manualmente 27 casos reais de correção de *flakiness*. Classificamos cada caso pela taxonomia de Luo et al. e pelo tipo de correção: se ela elimina a causa ou apenas contorna o sintoma. Avaliamos o Claude Opus 5.5 com dois níveis de contexto (Zero-Shot e Context-Aware) e comparamos o resultado com um baseline de palavras-chave. Os dados mostram que 13 das 27 correções humanas apenas contornam o sintoma (6 de 8 nos casos de tempo), o que torna o patch humano um gabarito fraco para medir correções. O piloto de reexecução mostrou que 50 repetições são insuficientes e que a falha só se manifesta sob carga. Na QP1, o LLM acertou a categoria da causa em 77,8% dos casos no modo Zero-Shot (macro-F1 = 0,65; MCC = 0,74), contra 40,7% do baseline (MCC = 0,27). Surpreendentemente, o contexto adicional piorou o resultado (70,4%; MCC = 0,66). Todas as 54 correções geradas são código Python válido, e o LLM declarou contornar o sintoma em só 1 a 3 dos 27 casos, contra 13 dos desenvolvedores. No único caso reexecutado, ambas as correções do LLM levaram o teste de 5 falhas em 300 execuções sob carga para 0 em 600. O experimento completo custou US$ 1,81.
 
+**Palavras-chave:** testes flaky; modelos de linguagem de grande porte; reparo automático de testes; Python; estudo empírico.
+
 ## 1. Introdução
 
 A execução de um caso de teste sobre um estado invariante do programa deveria produzir sempre o mesmo veredito. Testes *flaky* (instáveis) quebram esse pressuposto: o mesmo teste, sobre o mesmo código, ora passa, ora falha. Na prática, desenvolvedores passam a reexecutar falhas até que "fiquem verdes", ignoram alarmes reais e perdem confiança na suíte (Luo et al., 2014; Parry et al., 2021).
@@ -73,7 +75,7 @@ Seguindo o modelo GQM: **analisar** um LLM **com o propósito de** avaliar sua c
 
    Nos dois casos o modelo responde em JSON com `is_flaky`, `categoria`, `root_cause`, `fix_type` e `fixed_test_code`. São 27 casos × 2 estratégias = **54 prompts**.
 3. **Modelo.** Usamos o Claude Opus 5.5 (`claude-opus-5-5`) via API da Anthropic, com *effort* `medium` (padrão do modelo) e uma execução por prompt. Esse modelo não aceita o parâmetro `temperature`, então a reprodutibilidade vem de fixar modelo, *effort* e prompts, e as respostas brutas ficam salvas em `results/`.
-4. **Reexecução controlada.** O teste é executado isoladamente no `commit~1`, antes e depois de aplicar a correção do LLM, com pytest-repeat (repetições), pytest-xdist (paralelismo) e pytest-randomly (ordem). Cada caso roda **sem e com sobrecarga de CPU**, com ≥ 300 repetições (`scripts/reexec.py`). Casos que não reproduzem a falha são marcados como "não reproduzidos" e excluídos da Taxa de Reversão.
+4. **Reexecução controlada.** O teste é executado isoladamente no `commit~1`, antes e depois de aplicar a correção do LLM, com pytest-repeat (repetições), pytest-xdist (paralelismo) e pytest-randomly (ordem). Cada execução ocorre **sem e com sobrecarga de CPU**, com 300 repetições em cada condição (`scripts/reexec.py`). O protocolo foi aplicado ao caso que reproduz a falha fora do CI original (C01). Os demais são marcados como "não reproduzidos" e excluídos da Taxa de Reversão.
 5. **Baseline.** O baseline tradicional é uma heurística de palavras-chave sobre o nome do teste e do módulo (`scripts/baseline.py`), por exemplo *timeout/sleep* → Tempo e *thread/lock* → Concorrência. Quando nenhuma regra casa, ele prevê a classe majoritária.
 
 ### 3.4 Métricas
@@ -84,12 +86,13 @@ Seguindo o modelo GQM: **analisar** um LLM **com o propósito de** avaliar sua c
 | QP1 | MCC | correlação multiclasse, robusta ao desbalanceamento |
 | QP2 | Pass@1 | a primeira correção gerada coleta e executa sem erro |
 | QP2 | Taxa de Reversão (*flip rate*) | fração dos casos reproduzidos que passam em 100% das reexecuções após a correção |
-| QP2 | Overlap textual e de AST | similaridade (difflib) entre o diff do LLM e o patch humano |
+| QP2 | Overlap textual | similaridade (difflib) entre o diff do LLM e o patch humano |
+| QP2 | Similaridade AST | quanto da função original a correção do LLM preserva |
 | QP2 | Proporção corrige/contorna | tipo da correção do LLM (autodeclarado e pela heurística `is_masking`) frente ao humano |
 | QP3 | Taxa de Injeção de Instabilidade | fração de testes estáveis de controle que passam a falhar após a refatoração do LLM |
 | QP3 | Custo | latência por chamada e tokens de entrada e saída |
 
-A AUC, prevista na Entrega 2, exige testes estáveis rotulados como controle e um escore de probabilidade. Como a amostra só contém testes instáveis, ela fica condicionada à criação de `data/controles.csv` (ver Seção 7).
+A AUC, prevista na Entrega 2, exige testes estáveis rotulados como controle e um escore de probabilidade. Como a amostra só contém testes instáveis, ela fica condicionada à criação de `data/controles.csv` (ver Seção 6).
 
 ## 4. Resultados
 
@@ -211,7 +214,8 @@ O experimento completo (54 chamadas) custou **US$ 1,81** no Claude Opus 5.5 (US$
 - **Classificação manual (validade de construto).** Categoria e tipo de correção foram atribuídos por uma pessoa. Mitigamos com um segundo anotador às cegas e kappa de Cohen: [PREENCHER kappa — `python scripts/kappa.py score` após preencher `data/anotacao_cega.csv`]. Os erros do LLM em fronteiras da taxonomia (C08, C18) sugerem que algumas categorias se sobrepõem, o que também pode reduzir a concordância entre humanos.
 - **Heurísticas.** A heurística `is_masking` e o baseline por palavras-chave são aproximações. Validamos a heurística contra a curadoria manual dos 27 patches humanos: concordância de 81,5% (kappa = 0,63). Ela erra principalmente por omissão (4 casos de contorno não detectados, como arredondar um valor medido), então as taxas de "contorna" calculadas por ela são um limite inferior.
 - **Contexto sem logs.** A estratégia Context-Aware foi aplicada sem logs de CI, que não estavam disponíveis para nenhum caso. Ela avalia, portanto, apenas "código + fixtures + histórico", e não o desenho completo previsto na Entrega 2.
-- **Reexecução de um único caso.** A Taxa de Reversão e o Pass@1 dinâmico foram medidos só no C01, o único caso reproduzível no tempo do estudo. Os demais casos dependem de versões antigas do Python e das bibliotecas, ou de plataformas específicas. Um baseline mais forte (ex.: FlakeFlagger, iDFlakies) fica como trabalho futuro.
+- **Reexecução de um único caso.** A Taxa de Reversão e o Pass@1 dinâmico foram medidos só no C01, o único caso reproduzível no tempo do estudo. Os demais casos dependem de versões antigas do Python e das bibliotecas, ou de plataformas específicas.
+- **Baseline simples.** O baseline por palavras-chave é deliberadamente simples. Um baseline mais forte (ex.: FlakeFlagger, iDFlakies) fica como trabalho futuro.
 - **Não determinismo do LLM.** Fizemos uma execução por prompt com *effort* fixo (`medium`), limitada por orçamento (US$ 5). Repetir as chamadas daria a variância entre execuções.
 - **Amostra (validade externa).** n = 27, com 78% dos casos do pytest. As métricas por categoria se baseiam em 1 a 8 casos, então o estudo é exploratório e não generaliza para outros ecossistemas.
 - **Reprodutibilidade.** Casos de 2015 a 2018 dependem de versões antigas do Python e de bibliotecas. Eles entram na QP1, que é estática, mas podem ficar fora da Taxa de Reversão. Falhas específicas de Windows ou PyPy podem não reproduzir em Linux.
