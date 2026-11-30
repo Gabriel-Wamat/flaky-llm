@@ -1,0 +1,16 @@
+{
+ "id": "C22",
+ "mode": "zero_shot",
+ "run": 0,
+ "latency_s": 12.72543716430664,
+ "tokens_in": 550,
+ "tokens_out": 1415,
+ "raw": "{\"is_flaky\": true, \"categoria\": \"Concorrência\", \"root_cause\": \"With use_eager_loading=False, DispatchingApp loads the app in a background thread. That thread stores the exception only after it runs. The test calls _flush_bg_loading_exception() right away, so if the thread has not run yet, nothing is stored, no exception is raised, and pytest.raises fails.\", \"fix_type\": \"eliminates_cause\", \"fixed_test_code\": \"def test_lazy_load_error(monkeypatch):\\n    \\\"\\\"\\\"When using lazy loading, the correct exception should be\\n    re-raised.\\n    \\\"\\\"\\\"\\n    import flask.cli\\n\\n    class SyncThread(object):\\n        \\\"\\\"\\\"Runs the target synchronously so background loading is\\n        deterministic.\\\"\\\"\\\"\\n\\n        def __init__(self, group=None, target=None, name=None,\\n                     args=(), kwargs=None, **extra):\\n            self._target = target\\n            self._args = args\\n            self._kwargs = kwargs or {}\\n            self.daemon = extra.get(\\\"daemon\\\", False)\\n\\n        def start(self):\\n            if self._target is not None:\\n                self._target(*self._args, **self._kwargs)\\n\\n        def join(self, timeout=None):\\n            pass\\n\\n    monkeypatch.setattr(flask.cli, \\\"Thread\\\", SyncThread)\\n\\n    class BadExc(Exception):\\n        pass\\n\\n    def bad_load():\\n        raise BadExc\\n\\n    lazy = DispatchingApp(bad_load, use_eager_loading=False)\\n\\n    with pytest.raises(BadExc):\\n        lazy._flush_bg_loading_exception()\\n\"}",
+ "parsed": {
+  "is_flaky": true,
+  "categoria": "Concorrência",
+  "root_cause": "With use_eager_loading=False, DispatchingApp loads the app in a background thread. That thread stores the exception only after it runs. The test calls _flush_bg_loading_exception() right away, so if the thread has not run yet, nothing is stored, no exception is raised, and pytest.raises fails.",
+  "fix_type": "eliminates_cause",
+  "fixed_test_code": "def test_lazy_load_error(monkeypatch):\n    \"\"\"When using lazy loading, the correct exception should be\n    re-raised.\n    \"\"\"\n    import flask.cli\n\n    class SyncThread(object):\n        \"\"\"Runs the target synchronously so background loading is\n        deterministic.\"\"\"\n\n        def __init__(self, group=None, target=None, name=None,\n                     args=(), kwargs=None, **extra):\n            self._target = target\n            self._args = args\n            self._kwargs = kwargs or {}\n            self.daemon = extra.get(\"daemon\", False)\n\n        def start(self):\n            if self._target is not None:\n                self._target(*self._args, **self._kwargs)\n\n        def join(self, timeout=None):\n            pass\n\n    monkeypatch.setattr(flask.cli, \"Thread\", SyncThread)\n\n    class BadExc(Exception):\n        pass\n\n    def bad_load():\n        raise BadExc\n\n    lazy = DispatchingApp(bad_load, use_eager_loading=False)\n\n    with pytest.raises(BadExc):\n        lazy._flush_bg_loading_exception()\n"
+ }
+}

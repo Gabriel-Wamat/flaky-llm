@@ -1,0 +1,16 @@
+{
+ "id": "C01",
+ "mode": "context_aware",
+ "run": 0,
+ "latency_s": 11.587904453277588,
+ "tokens_in": 2506,
+ "tokens_out": 1150,
+ "raw": "{\"is_flaky\": true, \"categoria\": \"Espera assíncrona\", \"root_cause\": \"The test sends `capsys.readouterr()` right after matching \\\"test_1\\\". That text appears in pytest's own output (the collection line and the set_trace location) before the debugger has printed its `(Pdb)` prompt and put the terminal into line-editing mode. Depending on scheduling, the typed-ahead input can be lost or mangled while readline/libedit/PyREPL sets up the terminal, so `child.expect(\\\"hello1\\\")` sometimes times out.\", \"fix_type\": \"eliminates_cause\", \"fixed_test_code\": \"def test_pdb_and_capsys(self, pytester: Pytester) -> None:\\n    p1 = pytester.makepyfile(\\n        \\\"\\\"\\\"\\n        import pytest\\n        def test_1(capsys):\\n            print(\\\"hello1\\\")\\n            pytest.set_trace()\\n    \\\"\\\"\\\"\\n    )\\n    child = pytester.spawn_pytest(str(p1))\\n    child.expect(\\\"test_1\\\")\\n    # Synchronize on the debugger prompt before sending input, so the command\\n    # is not typed ahead while pdb/readline is still configuring the terminal.\\n    child.expect(\\\"Pdb\\\")\\n    child.sendline(\\\"capsys.readouterr()\\\")\\n    child.expect(\\\"hello1\\\")\\n    # Wait for the next prompt so the command has fully completed before EOF.\\n    child.expect(\\\"Pdb\\\")\\n    child.sendeof()\\n    child.read()\\n    self.flush(child)\\n\"}",
+ "parsed": {
+  "is_flaky": true,
+  "categoria": "Espera assíncrona",
+  "root_cause": "The test sends `capsys.readouterr()` right after matching \"test_1\". That text appears in pytest's own output (the collection line and the set_trace location) before the debugger has printed its `(Pdb)` prompt and put the terminal into line-editing mode. Depending on scheduling, the typed-ahead input can be lost or mangled while readline/libedit/PyREPL sets up the terminal, so `child.expect(\"hello1\")` sometimes times out.",
+  "fix_type": "eliminates_cause",
+  "fixed_test_code": "def test_pdb_and_capsys(self, pytester: Pytester) -> None:\n    p1 = pytester.makepyfile(\n        \"\"\"\n        import pytest\n        def test_1(capsys):\n            print(\"hello1\")\n            pytest.set_trace()\n    \"\"\"\n    )\n    child = pytester.spawn_pytest(str(p1))\n    child.expect(\"test_1\")\n    # Synchronize on the debugger prompt before sending input, so the command\n    # is not typed ahead while pdb/readline is still configuring the terminal.\n    child.expect(\"Pdb\")\n    child.sendline(\"capsys.readouterr()\")\n    child.expect(\"hello1\")\n    # Wait for the next prompt so the command has fully completed before EOF.\n    child.expect(\"Pdb\")\n    child.sendeof()\n    child.read()\n    self.flush(child)\n"
+ }
+}

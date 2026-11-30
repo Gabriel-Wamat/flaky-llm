@@ -1,0 +1,16 @@
+{
+ "id": "C17",
+ "mode": "zero_shot",
+ "run": 0,
+ "latency_s": 7.421896457672119,
+ "tokens_in": 582,
+ "tokens_out": 763,
+ "raw": "{\"is_flaky\": true, \"categoria\": \"Tempo\", \"root_cause\": \"The test uses a Hypothesis per-example wall-clock deadline of 400ms. Execution time depends on CPU load and how fast the CI machine is, and the first call also pays import and warm-up costs. On slow or busy boxes an example can exceed the deadline, so Hypothesis raises DeadlineExceeded or Flaky even though _idval behaves correctly.\", \"fix_type\": \"eliminates_cause\", \"fixed_test_code\": \"@hypothesis.given(strategies.text() | strategies.binary())\\n@hypothesis.settings(\\n    deadline=None\\n)  # correctness test, not a performance test: do not depend on wall-clock time\\ndef test_idval_hypothesis(self, value):\\n    from _pytest.python import _idval\\n\\n    escaped = _idval(value, \\\"a\\\", 6, None)\\n    assert isinstance(escaped, str)\\n    if PY3:\\n        escaped.encode(\\\"ascii\\\")\\n    else:\\n        escaped.decode(\\\"ascii\\\")\\n\"}",
+ "parsed": {
+  "is_flaky": true,
+  "categoria": "Tempo",
+  "root_cause": "The test uses a Hypothesis per-example wall-clock deadline of 400ms. Execution time depends on CPU load and how fast the CI machine is, and the first call also pays import and warm-up costs. On slow or busy boxes an example can exceed the deadline, so Hypothesis raises DeadlineExceeded or Flaky even though _idval behaves correctly.",
+  "fix_type": "eliminates_cause",
+  "fixed_test_code": "@hypothesis.given(strategies.text() | strategies.binary())\n@hypothesis.settings(\n    deadline=None\n)  # correctness test, not a performance test: do not depend on wall-clock time\ndef test_idval_hypothesis(self, value):\n    from _pytest.python import _idval\n\n    escaped = _idval(value, \"a\", 6, None)\n    assert isinstance(escaped, str)\n    if PY3:\n        escaped.encode(\"ascii\")\n    else:\n        escaped.decode(\"ascii\")\n"
+ }
+}

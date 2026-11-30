@@ -1,0 +1,16 @@
+{
+ "id": "C13",
+ "mode": "zero_shot",
+ "run": 0,
+ "latency_s": 11.786763906478882,
+ "tokens_in": 617,
+ "tokens_out": 1139,
+ "raw": "{\"is_flaky\": true, \"categoria\": \"Tempo\", \"root_cause\": \"The test relies on real wall-clock sleeps and asserts the measured call duration falls in the narrow window [0.01, 0.02). On loaded CI machines, OS scheduling and timer granularity can make time.sleep(0.01) plus pytest overhead exceed 0.02s, or round below 0.01, so the assertion fails intermittently.\", \"fix_type\": \"eliminates_cause\", \"fixed_test_code\": \"def test_call_time(self, testdir, monkeypatch):\\n    import attr\\n    from _pytest import timing\\n\\n    @attr.s\\n    class MockTiming:\\n        _current_time = attr.ib(default=1590150050.0)\\n\\n        def sleep(self, seconds):\\n            self._current_time += seconds\\n\\n        def time(self):\\n            return self._current_time\\n\\n    mock = MockTiming()\\n    monkeypatch.setattr(timing, \\\"sleep\\\", mock.sleep)\\n    monkeypatch.setattr(timing, \\\"time\\\", mock.time)\\n    monkeypatch.setattr(timing, \\\"perf_counter\\\", mock.time)\\n\\n    testdir.makepyfile(\\n        \\\"\\\"\\\"\\n        from _pytest import timing\\n        def setup_module():\\n            timing.sleep(1)\\n        def teardown_module():\\n            timing.sleep(2)\\n        def test_sleep():\\n            timing.sleep(4)\\n    \\\"\\\"\\\"\\n    )\\n    result, dom = runandparse(testdir, \\\"--junit-time=call\\\")\\n    node = dom.find_first_by_tag(\\\"testsuite\\\")\\n    tnode = node.find_first_by_tag(\\\"testcase\\\")\\n    val = tnode[\\\"time\\\"]\\n    assert float(val) == 4.0\\n\"}",
+ "parsed": {
+  "is_flaky": true,
+  "categoria": "Tempo",
+  "root_cause": "The test relies on real wall-clock sleeps and asserts the measured call duration falls in the narrow window [0.01, 0.02). On loaded CI machines, OS scheduling and timer granularity can make time.sleep(0.01) plus pytest overhead exceed 0.02s, or round below 0.01, so the assertion fails intermittently.",
+  "fix_type": "eliminates_cause",
+  "fixed_test_code": "def test_call_time(self, testdir, monkeypatch):\n    import attr\n    from _pytest import timing\n\n    @attr.s\n    class MockTiming:\n        _current_time = attr.ib(default=1590150050.0)\n\n        def sleep(self, seconds):\n            self._current_time += seconds\n\n        def time(self):\n            return self._current_time\n\n    mock = MockTiming()\n    monkeypatch.setattr(timing, \"sleep\", mock.sleep)\n    monkeypatch.setattr(timing, \"time\", mock.time)\n    monkeypatch.setattr(timing, \"perf_counter\", mock.time)\n\n    testdir.makepyfile(\n        \"\"\"\n        from _pytest import timing\n        def setup_module():\n            timing.sleep(1)\n        def teardown_module():\n            timing.sleep(2)\n        def test_sleep():\n            timing.sleep(4)\n    \"\"\"\n    )\n    result, dom = runandparse(testdir, \"--junit-time=call\")\n    node = dom.find_first_by_tag(\"testsuite\")\n    tnode = node.find_first_by_tag(\"testcase\")\n    val = tnode[\"time\"]\n    assert float(val) == 4.0\n"
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "id": "C07",
+ "mode": "zero_shot",
+ "run": 0,
+ "latency_s": 7.799030303955078,
+ "tokens_in": 605,
+ "tokens_out": 838,
+ "raw": "{\"is_flaky\": true, \"categoria\": \"Coleção sem ordem\", \"root_cause\": \"When there are 10 or more locations, the per-file counts are built with collections.Counter, a plain dict subclass. On Python versions before 3.7 (e.g. 3.5), and under hash randomization, dict iteration order is not guaranteed, so the order of lines in the warnings summary can change between runs. Tests that compare the summary text then fail intermittently.\", \"fix_type\": \"eliminates_cause\", \"fixed_test_code\": \"def collapsed_location_report(reports: List[WarningReport]):\\n    locations = []\\n    for w in reports:\\n        location = w.get_location(self.config)\\n        if location:\\n            locations.append(location)\\n\\n    if len(locations) < 10:\\n        return \\\"\\\\n\\\".join(map(str, locations))\\n\\n    counts_by_filename = collections.OrderedDict()\\n    for loc in locations:\\n        key = str(loc).split(\\\"::\\\", 1)[0]\\n        counts_by_filename[key] = counts_by_filename.get(key, 0) + 1\\n    return \\\"\\\\n\\\".join(\\n        \\\"{}: {} warning{}\\\".format(k, v, \\\"s\\\" if v > 1 else \\\"\\\")\\n        for k, v in counts_by_filename.items()\\n    )\\n\"}",
+ "parsed": {
+  "is_flaky": true,
+  "categoria": "Coleção sem ordem",
+  "root_cause": "When there are 10 or more locations, the per-file counts are built with collections.Counter, a plain dict subclass. On Python versions before 3.7 (e.g. 3.5), and under hash randomization, dict iteration order is not guaranteed, so the order of lines in the warnings summary can change between runs. Tests that compare the summary text then fail intermittently.",
+  "fix_type": "eliminates_cause",
+  "fixed_test_code": "def collapsed_location_report(reports: List[WarningReport]):\n    locations = []\n    for w in reports:\n        location = w.get_location(self.config)\n        if location:\n            locations.append(location)\n\n    if len(locations) < 10:\n        return \"\\n\".join(map(str, locations))\n\n    counts_by_filename = collections.OrderedDict()\n    for loc in locations:\n        key = str(loc).split(\"::\", 1)[0]\n        counts_by_filename[key] = counts_by_filename.get(key, 0) + 1\n    return \"\\n\".join(\n        \"{}: {} warning{}\".format(k, v, \"s\" if v > 1 else \"\")\n        for k, v in counts_by_filename.items()\n    )\n"
+ }
+}

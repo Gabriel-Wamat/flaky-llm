@@ -46,7 +46,8 @@ def sh(cmd, cwd=None, check=True, timeout=None):
     if check and r.returncode: raise RuntimeError(f"{cmd}\n{r.stderr}")
     return r
 
-def clone(repo, base="repos"):
+def clone(repo, base=None):
+    base = base or os.environ.get("FLAKY_REPOS", "repos")  # no WSL: ~/flaky/repos (disco Linux, mais rápido)
     dest = os.path.join(base, repo.replace("/","__"))
     if not os.path.isdir(dest):
         os.makedirs(base, exist_ok=True)

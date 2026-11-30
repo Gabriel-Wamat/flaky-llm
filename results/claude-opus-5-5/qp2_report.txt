@@ -1,0 +1,6 @@
+                n  valid_python  ...  text_overlap     lat
+mode                             ...                      
+context_aware  27           1.0  ...         0.257  13.696
+zero_shot      27           1.0  ...         0.313  10.933
+
+[2 rows x 11 columns]

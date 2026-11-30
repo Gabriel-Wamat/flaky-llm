@@ -1,0 +1,16 @@
+{
+ "id": "C17",
+ "mode": "context_aware",
+ "run": 0,
+ "latency_s": 6.663192272186279,
+ "tokens_in": 3077,
+ "tokens_out": 648,
+ "raw": "{\"is_flaky\": true, \"categoria\": \"Tempo\", \"root_cause\": \"The test checks a functional property (_idval always returns an ASCII-encodable str), but Hypothesis also enforces a 400 ms wall-clock deadline on each example. On slow or overloaded CI machines, some examples (or the first example, while imports and JIT warm-up happen) can exceed this deadline. Hypothesis then raises DeadlineExceeded or Flaky errors that have nothing to do with correctness. The diff is only a formatting change from pre-commit/black and does not affect behavior.\", \"fix_type\": \"eliminates_cause\", \"fixed_test_code\": \"@hypothesis.given(strategies.text() | strategies.binary())\\n@hypothesis.settings(\\n    deadline=None\\n)  # this test checks correctness, not performance: disable the wall-clock deadline\\ndef test_idval_hypothesis(self, value):\\n    from _pytest.python import _idval\\n\\n    escaped = _idval(value, \\\"a\\\", 6, None)\\n    assert isinstance(escaped, str)\\n    if PY3:\\n        escaped.encode(\\\"ascii\\\")\\n    else:\\n        escaped.decode(\\\"ascii\\\")\\n\"}",
+ "parsed": {
+  "is_flaky": true,
+  "categoria": "Tempo",
+  "root_cause": "The test checks a functional property (_idval always returns an ASCII-encodable str), but Hypothesis also enforces a 400 ms wall-clock deadline on each example. On slow or overloaded CI machines, some examples (or the first example, while imports and JIT warm-up happen) can exceed this deadline. Hypothesis then raises DeadlineExceeded or Flaky errors that have nothing to do with correctness. The diff is only a formatting change from pre-commit/black and does not affect behavior.",
+  "fix_type": "eliminates_cause",
+  "fixed_test_code": "@hypothesis.given(strategies.text() | strategies.binary())\n@hypothesis.settings(\n    deadline=None\n)  # this test checks correctness, not performance: disable the wall-clock deadline\ndef test_idval_hypothesis(self, value):\n    from _pytest.python import _idval\n\n    escaped = _idval(value, \"a\", 6, None)\n    assert isinstance(escaped, str)\n    if PY3:\n        escaped.encode(\"ascii\")\n    else:\n        escaped.decode(\"ascii\")\n"
+ }
+}

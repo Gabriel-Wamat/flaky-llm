@@ -1,0 +1,16 @@
+{
+ "id": "C01",
+ "mode": "zero_shot",
+ "run": 0,
+ "latency_s": 12.958733797073364,
+ "tokens_in": 584,
+ "tokens_out": 1043,
+ "raw": "{\"is_flaky\": true, \"categoria\": \"Espera assíncrona\", \"root_cause\": \"The test sends `capsys.readouterr()` to the spawned pytest process as soon as it sees the text `test_1`. That text appears in the location line printed before pdb has finished starting and shown its `(Pdb)` prompt. If the input arrives before pdb/readline takes over the terminal, it can be discarded (for example by terminal mode changes) or not echoed, so `expect(\\\"hello1\\\")` sometimes times out depending on process timing.\", \"fix_type\": \"eliminates_cause\", \"fixed_test_code\": \"def test_pdb_and_capsys(self, pytester: Pytester) -> None:\\n    p1 = pytester.makepyfile(\\n        \\\"\\\"\\\"\\n        import pytest\\n        def test_1(capsys):\\n            print(\\\"hello1\\\")\\n            pytest.set_trace()\\n    \\\"\\\"\\\"\\n    )\\n    child = pytester.spawn_pytest(str(p1))\\n    child.expect(\\\"test_1\\\")\\n    # Wait until the debugger is actually ready to accept input\\n    child.expect(r\\\"\\\\(Pdb\\\\)\\\")\\n    child.send(\\\"capsys.readouterr()\\\\n\\\")\\n    child.expect(\\\"hello1\\\")\\n    # Wait for the prompt again before sending EOF\\n    child.expect(r\\\"\\\\(Pdb\\\\)\\\")\\n    child.sendeof()\\n    child.read()\\n    self.flush(child)\\n\"}",
+ "parsed": {
+  "is_flaky": true,
+  "categoria": "Espera assíncrona",
+  "root_cause": "The test sends `capsys.readouterr()` to the spawned pytest process as soon as it sees the text `test_1`. That text appears in the location line printed before pdb has finished starting and shown its `(Pdb)` prompt. If the input arrives before pdb/readline takes over the terminal, it can be discarded (for example by terminal mode changes) or not echoed, so `expect(\"hello1\")` sometimes times out depending on process timing.",
+  "fix_type": "eliminates_cause",
+  "fixed_test_code": "def test_pdb_and_capsys(self, pytester: Pytester) -> None:\n    p1 = pytester.makepyfile(\n        \"\"\"\n        import pytest\n        def test_1(capsys):\n            print(\"hello1\")\n            pytest.set_trace()\n    \"\"\"\n    )\n    child = pytester.spawn_pytest(str(p1))\n    child.expect(\"test_1\")\n    # Wait until the debugger is actually ready to accept input\n    child.expect(r\"\\(Pdb\\)\")\n    child.send(\"capsys.readouterr()\\n\")\n    child.expect(\"hello1\")\n    # Wait for the prompt again before sending EOF\n    child.expect(r\"\\(Pdb\\)\")\n    child.sendeof()\n    child.read()\n    self.flush(child)\n"
+ }
+}

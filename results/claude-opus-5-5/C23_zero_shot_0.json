@@ -1,0 +1,16 @@
+{
+ "id": "C23",
+ "mode": "zero_shot",
+ "run": 0,
+ "latency_s": 11.556994438171387,
+ "tokens_in": 582,
+ "tokens_out": 1425,
+ "raw": "{\"is_flaky\": true, \"categoria\": \"Concorrência\", \"root_cause\": \"With use_eager_loading=False, DispatchingApp starts a background thread that acquires `_lock`, runs the loader and stores the exception in `_bg_loading_exc`. The test assumes the thread has already grabbed the lock by the time the main thread does `with lazy._lock`. If the main thread wins that race, `_flush_bg_loading_exception()` sees no exception yet, so BadExc is never raised and the test fails intermittently.\", \"fix_type\": \"eliminates_cause\", \"fixed_test_code\": \"def test_lazy_load_error(monkeypatch):\\n    \\\"\\\"\\\"When using lazy loading, the correct exception should be\\n    re-raised.\\n    \\\"\\\"\\\"\\n    import threading\\n    import flask.cli\\n\\n    started_threads = []\\n\\n    class RecordingThread(threading.Thread):\\n        def start(self):\\n            started_threads.append(self)\\n            super().start()\\n\\n    # Capture the background loading thread so we can deterministically\\n    # wait for it to finish instead of racing for the internal lock.\\n    monkeypatch.setattr(flask.cli, \\\"Thread\\\", RecordingThread)\\n\\n    class BadExc(Exception):\\n        pass\\n\\n    def bad_load():\\n        raise BadExc\\n\\n    lazy = DispatchingApp(bad_load, use_eager_loading=False)\\n\\n    assert started_threads, \\\"background loading thread was not started\\\"\\n    for t in started_threads:\\n        t.join(timeout=10)\\n        assert not t.is_alive()\\n\\n    with pytest.raises(BadExc):\\n        lazy._flush_bg_loading_exception()\\n\"}",
+ "parsed": {
+  "is_flaky": true,
+  "categoria": "Concorrência",
+  "root_cause": "With use_eager_loading=False, DispatchingApp starts a background thread that acquires `_lock`, runs the loader and stores the exception in `_bg_loading_exc`. The test assumes the thread has already grabbed the lock by the time the main thread does `with lazy._lock`. If the main thread wins that race, `_flush_bg_loading_exception()` sees no exception yet, so BadExc is never raised and the test fails intermittently.",
+  "fix_type": "eliminates_cause",
+  "fixed_test_code": "def test_lazy_load_error(monkeypatch):\n    \"\"\"When using lazy loading, the correct exception should be\n    re-raised.\n    \"\"\"\n    import threading\n    import flask.cli\n\n    started_threads = []\n\n    class RecordingThread(threading.Thread):\n        def start(self):\n            started_threads.append(self)\n            super().start()\n\n    # Capture the background loading thread so we can deterministically\n    # wait for it to finish instead of racing for the internal lock.\n    monkeypatch.setattr(flask.cli, \"Thread\", RecordingThread)\n\n    class BadExc(Exception):\n        pass\n\n    def bad_load():\n        raise BadExc\n\n    lazy = DispatchingApp(bad_load, use_eager_loading=False)\n\n    assert started_threads, \"background loading thread was not started\"\n    for t in started_threads:\n        t.join(timeout=10)\n        assert not t.is_alive()\n\n    with pytest.raises(BadExc):\n        lazy._flush_bg_loading_exception()\n"
+ }
+}

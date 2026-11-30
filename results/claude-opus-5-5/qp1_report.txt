@@ -1,0 +1,42 @@
+
+=== claude-opus-5-5 / zero_shot (n=27) ===
+                categoria  precisao  revocacao    f1  suporte
+            Aleatoriedade     0.000       0.00 0.000        1
+        Coleção sem ordem     1.000       1.00 1.000        3
+             Concorrência     1.000       0.75 0.857        4
+  Dependência de ambiente     1.000       1.00 1.000        1
+     Dependência de ordem     0.500       0.50 0.500        2
+Dependência de plataforma     0.000       0.00 0.000        2
+        Espera assíncrona     1.000       1.00 1.000        1
+                     Rede     0.750       1.00 0.857        3
+                    Tempo     0.800       1.00 0.889        8
+     Vazamento de recurso     0.333       0.50 0.400        2
+acc=0.778 microF1=0.778 macroF1=0.650 MCC=0.739
+
+=== claude-opus-5-5 / context_aware (n=27) ===
+                categoria  precisao  revocacao    f1  suporte
+            Aleatoriedade     0.000        0.0 0.000        1
+        Coleção sem ordem     1.000        1.0 1.000        3
+             Concorrência     1.000        0.5 0.667        4
+  Dependência de ambiente     0.333        1.0 0.500        1
+     Dependência de ordem     0.000        0.0 0.000        2
+Dependência de plataforma     0.000        0.0 0.000        2
+        Espera assíncrona     1.000        1.0 1.000        1
+                     Rede     1.000        1.0 1.000        3
+                    Tempo     0.727        1.0 0.842        8
+     Vazamento de recurso     0.250        0.5 0.333        2
+acc=0.704 microF1=0.704 macroF1=0.534 MCC=0.659
+
+=== BASELINE (palavras-chave no nome do teste) ===
+                categoria  precisao  revocacao    f1  suporte
+            Aleatoriedade     0.000      0.000 0.000        1
+        Coleção sem ordem     0.333      0.333 0.333        3
+             Concorrência     0.000      0.000 0.000        4
+  Dependência de ambiente     1.000      1.000 1.000        1
+     Dependência de ordem     0.000      0.000 0.000        2
+Dependência de plataforma     0.500      0.500 0.500        2
+        Espera assíncrona     0.500      1.000 0.667        1
+                     Rede     0.500      0.333 0.400        3
+                    Tempo     0.375      0.750 0.500        8
+     Vazamento de recurso     0.000      0.000 0.000        2
+acc=0.407 microF1=0.407 macroF1=0.340 MCC=0.272

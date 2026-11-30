@@ -1,0 +1,16 @@
+{
+ "id": "C26",
+ "mode": "context_aware",
+ "run": 0,
+ "latency_s": 9.158351182937622,
+ "tokens_in": 1129,
+ "tokens_out": 991,
+ "raw": "{\"is_flaky\": true, \"categoria\": \"Rede\", \"root_cause\": \"The test opens a real outbound TCP connection to the external host httpbin.org on port 1 with no timeout, so its outcome depends on DNS, internet access, and how intermediate firewalls treat port 1. If a firewall silently drops the SYN instead of refusing it, the request hangs until the OS TCP timeout or the CI job timeout; on other networks it fails fast. The same test can therefore pass, hang, or fail depending on the CI environment.\", \"fix_type\": \"eliminates_cause\", \"fixed_test_code\": \"def test_connection_error_invalid_port(self):\\n    \\\"\\\"\\\"Connecting to an invalid port should raise a ConnectionError\\\"\\\"\\\"\\n    import socket\\n    # Reserve a local port by binding a socket without calling listen().\\n    # The OS actively refuses connections to it (RST), so the failure is\\n    # immediate and deterministic, with no external network or DNS involved.\\n    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\\n    try:\\n        sock.bind((\\\"127.0.0.1\\\", 0))\\n        port = sock.getsockname()[1]\\n        with pytest.raises(ConnectionError):\\n            requests.get(\\\"http://127.0.0.1:%d\\\" % port, timeout=5)\\n    finally:\\n        sock.close()\\n\"}",
+ "parsed": {
+  "is_flaky": true,
+  "categoria": "Rede",
+  "root_cause": "The test opens a real outbound TCP connection to the external host httpbin.org on port 1 with no timeout, so its outcome depends on DNS, internet access, and how intermediate firewalls treat port 1. If a firewall silently drops the SYN instead of refusing it, the request hangs until the OS TCP timeout or the CI job timeout; on other networks it fails fast. The same test can therefore pass, hang, or fail depending on the CI environment.",
+  "fix_type": "eliminates_cause",
+  "fixed_test_code": "def test_connection_error_invalid_port(self):\n    \"\"\"Connecting to an invalid port should raise a ConnectionError\"\"\"\n    import socket\n    # Reserve a local port by binding a socket without calling listen().\n    # The OS actively refuses connections to it (RST), so the failure is\n    # immediate and deterministic, with no external network or DNS involved.\n    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\n    try:\n        sock.bind((\"127.0.0.1\", 0))\n        port = sock.getsockname()[1]\n        with pytest.raises(ConnectionError):\n            requests.get(\"http://127.0.0.1:%d\" % port, timeout=5)\n    finally:\n        sock.close()\n"
+ }
+}

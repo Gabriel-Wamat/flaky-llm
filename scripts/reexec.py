@@ -10,7 +10,7 @@ com pytest-repeat + xdist + pytest-randomly, SEM e COM sobrecarga de CPU, e repo
   python scripts/reexec.py n --p 0.0067
 Saída: results/reexec/<id>_<label>.json
 """
-import argparse, ast, json, math, multiprocessing as mp, os, re, shutil, time
+import argparse, ast, json, math, multiprocessing as mp, os, re, shutil, subprocess, sys, time
 from common import load_cases, clone, sh
 
 def runs_needed(p, conf=0.95): return math.ceil(math.log(1-conf)/math.log(1-p))
@@ -36,8 +36,8 @@ def apply_fix(path, test_name, new_code):
     return False
 
 def run_tests(wt, test_file, test_name, runs, workers, randomize=True):
-    nodeid=f"{test_file}::{test_name}"
-    cmd=["python","-m","pytest",nodeid,f"--count={runs}","-q","-p","no:cacheprovider"]
+    # -k em vez de nodeid: funciona para testes dentro de classes (ex.: TestPDB::test_pdb_and_capsys)
+    cmd=[sys.executable,"-m","pytest",test_file,"-k",test_name,f"--count={runs}","-q","-p","no:cacheprovider"]
     if workers>1: cmd+=["-n",str(workers)]
     if not randomize: cmd+=["-p","no:randomly"]
     t=time.time(); r=sh(cmd,cwd=wt,check=False,timeout=3600)
@@ -47,11 +47,13 @@ def run_tests(wt, test_file, test_name, runs, workers, randomize=True):
     return dict(failed=failed,passed=passed,runs=runs,workers=workers,seconds=round(time.time()-t,1),rc=r.returncode,tail=out[-600:])
 
 def experiment(case, runs, patch_code=None, label="baseline"):
-    repo=clone(case.repo); wt=f"worktrees/{case.id}_{label}"
+    repo=clone(case.repo); wbase=os.environ.get("FLAKY_WORKTREES","worktrees"); wt=os.path.join(wbase,f"{case.id}_{label}")
     if os.path.isdir(wt): sh(["git","worktree","remove","--force",os.path.abspath(wt)],cwd=repo,check=False)
-    os.makedirs("worktrees",exist_ok=True)
+    os.makedirs(wbase,exist_ok=True)
     sh(["git","worktree","add","--detach",os.path.abspath(wt),f"{case.commit}~1"],cwd=repo)
-    rec=json.load(open(f"prompts_out/{case.id}.json")); tf=rec["test_file"]; name=rec["test_name"]
+    if case.repo=="pytest-dev/pytest":   # testa o pytest DO commit~1, não o do PyPI
+        sh([sys.executable,"-m","pip","install","-q","--no-deps","-e",os.path.abspath(wt)],timeout=600)
+    rec=json.load(open(f"prompts_out/{case.id}.json",encoding="utf8")); tf=rec["test_file"]; name=rec["test_name"]
     res=dict(id=case.id,label=label)
     if patch_code is not None:
         res["patch_applied"]=apply_fix(os.path.join(wt,tf),name,patch_code)
@@ -70,10 +72,10 @@ if __name__=="__main__":
     ap.add_argument("--model"); ap.add_argument("--mode",default="context_aware"); ap.add_argument("--p",type=float); a=ap.parse_args()
     if a.cmd=="n": print(f"n >= {runs_needed(a.p)} para 95% de detecção; com 50 runs: {detect_prob(a.p,50):.1%}; 300 runs: {detect_prob(a.p,300):.1%}")
     else:
-        case=load_cases().set_index("id",drop=False).loc[a.id]
+        case=load_cases().set_index("id",drop=False).loc[a.id.upper()]
         if a.cmd=="baseline": experiment(case,a.runs)
         else:
-            d=json.load(open(f"results/{a.model}/{a.id}_{a.mode}_0.json"))
+            d=json.load(open(f"results/{a.model}/{a.id}_{a.mode}_0.json",encoding="utf8"))
             code=(d["parsed"] or {}).get("fixed_test_code")
             if not code: print("sem fixed_test_code válido"); raise SystemExit(1)
             experiment(case,a.runs,code,label=f"{a.mode}")

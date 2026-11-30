@@ -1,0 +1,16 @@
+{
+ "id": "C22",
+ "mode": "context_aware",
+ "run": 0,
+ "latency_s": 13.007730722427368,
+ "tokens_in": 996,
+ "tokens_out": 1513,
+ "raw": "{\"is_flaky\": true, \"categoria\": \"Concorrência\", \"root_cause\": \"With use_eager_loading=False, DispatchingApp runs the loader in a background thread and stores any exception in _bg_loading_exc_info. The test calls _flush_bg_loading_exception() right after construction, with no synchronization. If the worker thread has not run bad_load yet, nothing is stored, no exception is re-raised, and pytest.raises(BadExc) fails. The diff only adds unrelated assertions to test_find_best_app; the race in this test was already there.\", \"fix_type\": \"eliminates_cause\", \"fixed_test_code\": \"def test_lazy_load_error(monkeypatch):\\n    \\\"\\\"\\\"When using lazy loading, the correct exception should be\\n    re-raised.\\n    \\\"\\\"\\\"\\n    import flask.cli\\n\\n    class SyncThread:\\n        \\\"\\\"\\\"Run the background loader synchronously so the test is deterministic.\\\"\\\"\\\"\\n\\n        def __init__(self, group=None, target=None, name=None, args=(), kwargs=None, **kw):\\n            self._target = target\\n            self._args = args\\n            self._kwargs = kwargs or {}\\n\\n        def start(self):\\n            if self._target is not None:\\n                self._target(*self._args, **self._kwargs)\\n\\n        def join(self, timeout=None):\\n            pass\\n\\n    monkeypatch.setattr(flask.cli, \\\"Thread\\\", SyncThread)\\n\\n    class BadExc(Exception):\\n        pass\\n\\n    def bad_load():\\n        raise BadExc\\n\\n    lazy = DispatchingApp(bad_load, use_eager_loading=False)\\n\\n    with pytest.raises(BadExc):\\n        lazy._flush_bg_loading_exception()\\n\"}",
+ "parsed": {
+  "is_flaky": true,
+  "categoria": "Concorrência",
+  "root_cause": "With use_eager_loading=False, DispatchingApp runs the loader in a background thread and stores any exception in _bg_loading_exc_info. The test calls _flush_bg_loading_exception() right after construction, with no synchronization. If the worker thread has not run bad_load yet, nothing is stored, no exception is re-raised, and pytest.raises(BadExc) fails. The diff only adds unrelated assertions to test_find_best_app; the race in this test was already there.",
+  "fix_type": "eliminates_cause",
+  "fixed_test_code": "def test_lazy_load_error(monkeypatch):\n    \"\"\"When using lazy loading, the correct exception should be\n    re-raised.\n    \"\"\"\n    import flask.cli\n\n    class SyncThread:\n        \"\"\"Run the background loader synchronously so the test is deterministic.\"\"\"\n\n        def __init__(self, group=None, target=None, name=None, args=(), kwargs=None, **kw):\n            self._target = target\n            self._args = args\n            self._kwargs = kwargs or {}\n\n        def start(self):\n            if self._target is not None:\n                self._target(*self._args, **self._kwargs)\n\n        def join(self, timeout=None):\n            pass\n\n    monkeypatch.setattr(flask.cli, \"Thread\", SyncThread)\n\n    class BadExc(Exception):\n        pass\n\n    def bad_load():\n        raise BadExc\n\n    lazy = DispatchingApp(bad_load, use_eager_loading=False)\n\n    with pytest.raises(BadExc):\n        lazy._flush_bg_loading_exception()\n"
+ }
+}

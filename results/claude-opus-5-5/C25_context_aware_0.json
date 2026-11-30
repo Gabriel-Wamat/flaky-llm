@@ -1,0 +1,16 @@
+{
+ "id": "C25",
+ "mode": "context_aware",
+ "run": 0,
+ "latency_s": 7.476808547973633,
+ "tokens_in": 819,
+ "tokens_out": 818,
+ "raw": "{\"is_flaky\": true, \"categoria\": \"Vazamento de recurso\", \"root_cause\": \"The test server never explicitly closes its sockets: neither the per-connection sockets returned by accept() nor the listening socket when bind/listen fails. It relies on CPython's reference counting to close them immediately, but PyPy3 (just added to CI) uses a non-refcounting GC, so file descriptors and bound ports stay open for a non-deterministic time. Later tests then intermittently fail with 'Address already in use', too many open files, or hangs on a peer that never sees EOF.\", \"fix_type\": \"eliminates_cause\", \"fixed_test_code\": \"def _create_socket_and_bind(self):\\n    sock = socket.socket()\\n    try:\\n        # Allow rebinding a port whose previous socket is still in TIME_WAIT\\n        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\\n        sock.bind((self.host, self.port))\\n        sock.listen(0)\\n    except Exception:\\n        # Release the descriptor deterministically instead of relying on GC\\n        sock.close()\\n        raise\\n    return sock\\n\"}",
+ "parsed": {
+  "is_flaky": true,
+  "categoria": "Vazamento de recurso",
+  "root_cause": "The test server never explicitly closes its sockets: neither the per-connection sockets returned by accept() nor the listening socket when bind/listen fails. It relies on CPython's reference counting to close them immediately, but PyPy3 (just added to CI) uses a non-refcounting GC, so file descriptors and bound ports stay open for a non-deterministic time. Later tests then intermittently fail with 'Address already in use', too many open files, or hangs on a peer that never sees EOF.",
+  "fix_type": "eliminates_cause",
+  "fixed_test_code": "def _create_socket_and_bind(self):\n    sock = socket.socket()\n    try:\n        # Allow rebinding a port whose previous socket is still in TIME_WAIT\n        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n        sock.bind((self.host, self.port))\n        sock.listen(0)\n    except Exception:\n        # Release the descriptor deterministically instead of relying on GC\n        sock.close()\n        raise\n    return sock\n"
+ }
+}

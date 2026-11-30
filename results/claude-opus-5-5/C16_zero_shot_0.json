@@ -1,0 +1,16 @@
+{
+ "id": "C16",
+ "mode": "zero_shot",
+ "run": 0,
+ "latency_s": 12.13798999786377,
+ "tokens_in": 587,
+ "tokens_out": 1326,
+ "raw": "{\"is_flaky\": true, \"categoria\": \"Tempo\", \"root_cause\": \"The test depends on real wall-clock durations produced by time.sleep in self.source. Whether test_2 and test_3 cross the display threshold, whether test_something stays hidden, and what text the 'durations hidden' footer contains all vary with machine load and timer resolution. Slow or loaded CI machines can reorder or reclassify entries, so the output assertions fail intermittently.\", \"fix_type\": \"eliminates_cause\", \"fixed_test_code\": \"def test_calls(self, testdir, mock_timing):\\n    # Use pytest's deterministic fake clock (mock_timing patches _pytest.timing)\\n    # instead of real sleeps, so the reported durations are exact.\\n    testdir.makepyfile(\\n        \\\"\\\"\\\"\\n        from _pytest import timing\\n\\n        def test_something():\\n            pass\\n\\n        def test_2():\\n            timing.sleep(0.010)\\n\\n        def test_1():\\n            timing.sleep(0.002)\\n\\n        def test_3():\\n            timing.sleep(0.020)\\n        \\\"\\\"\\\"\\n    )\\n    result = testdir.runpytest_inprocess(\\\"--durations=10\\\")\\n    assert result.ret == 0\\n    result.stdout.fnmatch_lines_random(\\n        [\\\"*durations*\\\", \\\"*call*test_3*\\\", \\\"*call*test_2*\\\"]\\n    )\\n    assert \\\"test_something\\\" not in result.stdout.str()\\n    result.stdout.fnmatch_lines(\\n        [\\\"(*durations*hidden.  Use -vv to show these durations.)\\\"]\\n    )\\n\"}",
+ "parsed": {
+  "is_flaky": true,
+  "categoria": "Tempo",
+  "root_cause": "The test depends on real wall-clock durations produced by time.sleep in self.source. Whether test_2 and test_3 cross the display threshold, whether test_something stays hidden, and what text the 'durations hidden' footer contains all vary with machine load and timer resolution. Slow or loaded CI machines can reorder or reclassify entries, so the output assertions fail intermittently.",
+  "fix_type": "eliminates_cause",
+  "fixed_test_code": "def test_calls(self, testdir, mock_timing):\n    # Use pytest's deterministic fake clock (mock_timing patches _pytest.timing)\n    # instead of real sleeps, so the reported durations are exact.\n    testdir.makepyfile(\n        \"\"\"\n        from _pytest import timing\n\n        def test_something():\n            pass\n\n        def test_2():\n            timing.sleep(0.010)\n\n        def test_1():\n            timing.sleep(0.002)\n\n        def test_3():\n            timing.sleep(0.020)\n        \"\"\"\n    )\n    result = testdir.runpytest_inprocess(\"--durations=10\")\n    assert result.ret == 0\n    result.stdout.fnmatch_lines_random(\n        [\"*durations*\", \"*call*test_3*\", \"*call*test_2*\"]\n    )\n    assert \"test_something\" not in result.stdout.str()\n    result.stdout.fnmatch_lines(\n        [\"(*durations*hidden.  Use -vv to show these durations.)\"]\n    )\n"
+ }
+}

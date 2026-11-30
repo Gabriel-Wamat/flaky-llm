@@ -2,14 +2,11 @@
 
 **Disciplina:** Fundamentos de Testes de Software — 2026.2
 **Equipe:** [PREENCHER nomes]
-**Repositório:** [PREENCHER URL do GitHub]
-
-> Marcadores `[RESULTADO]` indicam números que saem de `scripts/metrics_qp1.py` e `scripts/qp2_qp3.py`
-> depois de rodar `run_llm.py`. Todo o resto do texto já está completo.
+**Repositório:** https://github.com/aline-acioly/flaky-llm
 
 ## Resumo
 
-Testes *flaky* passam e falham sobre o mesmo código, o que invalida o pressuposto de determinismo da verificação dinâmica e mina a confiança na integração contínua. Este trabalho investiga em que medida um modelo de linguagem de grande porte (LLM) consegue (i) diagnosticar a causa raiz de testes instáveis, (ii) corrigi-los e (iii) fazê-lo sem introduzir nova instabilidade. Mineramos 29.991 commits de três projetos Python amplamente usados (pytest, flask e requests) e curamos manualmente 27 casos reais de correção de *flakiness*. Classificamos cada caso pela taxonomia de Luo et al. e pelo tipo de correção: se ela elimina a causa ou apenas contorna o sintoma. Avaliamos o Claude Opus 5.5 com dois níveis de contexto (Zero-Shot e Context-Aware) e comparamos o resultado com um baseline de palavras-chave. Os dados mostram que 13 das 27 correções humanas apenas contornam o sintoma (6 de 8 nos casos de tempo), o que torna o patch humano um gabarito fraco para medir correções. O piloto de reexecução mostrou que 50 repetições são insuficientes e que a falha só se manifesta sob carga. O baseline acertou a categoria em 40,7% dos casos (macro-F1 = 0,34; MCC = 0,27). [RESULTADO: desempenho do LLM em QP1–QP3 em uma frase.]
+Testes *flaky* passam e falham sobre o mesmo código, o que invalida o pressuposto de determinismo da verificação dinâmica e mina a confiança na integração contínua. Este trabalho investiga em que medida um modelo de linguagem de grande porte (LLM) consegue (i) diagnosticar a causa raiz de testes instáveis, (ii) corrigi-los e (iii) fazê-lo sem introduzir nova instabilidade. Mineramos 29.991 commits de três projetos Python amplamente usados (pytest, flask e requests) e curamos manualmente 27 casos reais de correção de *flakiness*. Classificamos cada caso pela taxonomia de Luo et al. e pelo tipo de correção: se ela elimina a causa ou apenas contorna o sintoma. Avaliamos o Claude Opus 5.5 com dois níveis de contexto (Zero-Shot e Context-Aware) e comparamos o resultado com um baseline de palavras-chave. Os dados mostram que 13 das 27 correções humanas apenas contornam o sintoma (6 de 8 nos casos de tempo), o que torna o patch humano um gabarito fraco para medir correções. O piloto de reexecução mostrou que 50 repetições são insuficientes e que a falha só se manifesta sob carga. Na QP1, o LLM acertou a categoria da causa em 77,8% dos casos no modo Zero-Shot (macro-F1 = 0,65; MCC = 0,74), contra 40,7% do baseline (MCC = 0,27). Surpreendentemente, o contexto adicional piorou o resultado (70,4%; MCC = 0,66). Todas as 54 correções geradas são código Python válido, e o LLM declarou contornar o sintoma em só 1 a 3 dos 27 casos, contra 13 dos desenvolvedores. No único caso reexecutado, ambas as correções do LLM levaram o teste de 5 falhas em 300 execuções sob carga para 0 em 600. O experimento completo custou US$ 1,81.
 
 ## 1. Introdução
 
@@ -75,7 +72,7 @@ Seguindo o modelo GQM: **analisar** um LLM **com o propósito de** avaliar sua c
    - **Context-Aware:** papel de pesquisador sênior de QA, a função, as fixtures do módulo, os logs de CI (quando disponíveis) e o diff do último commit que tocou o arquivo **antes** da correção. O diff do próprio fix nunca é enviado, para evitar vazamento da resposta.
 
    Nos dois casos o modelo responde em JSON com `is_flaky`, `categoria`, `root_cause`, `fix_type` e `fixed_test_code`. São 27 casos × 2 estratégias = **54 prompts**.
-3. **Modelo.** Usamos o Claude Opus 5.5 (`claude-opus-5-5`) via API da Anthropic, com *effort* `high` e uma execução por prompt. Esse modelo não aceita o parâmetro `temperature`, então a reprodutibilidade vem de fixar modelo, *effort* e prompts, e as respostas brutas ficam salvas em `results/`.
+3. **Modelo.** Usamos o Claude Opus 5.5 (`claude-opus-5-5`) via API da Anthropic, com *effort* `medium` (padrão do modelo) e uma execução por prompt. Esse modelo não aceita o parâmetro `temperature`, então a reprodutibilidade vem de fixar modelo, *effort* e prompts, e as respostas brutas ficam salvas em `results/`.
 4. **Reexecução controlada.** O teste é executado isoladamente no `commit~1`, antes e depois de aplicar a correção do LLM, com pytest-repeat (repetições), pytest-xdist (paralelismo) e pytest-randomly (ordem). Cada caso roda **sem e com sobrecarga de CPU**, com ≥ 300 repetições (`scripts/reexec.py`). Casos que não reproduzem a falha são marcados como "não reproduzidos" e excluídos da Taxa de Reversão.
 5. **Baseline.** O baseline tradicional é uma heurística de palavras-chave sobre o nome do teste e do módulo (`scripts/baseline.py`), por exemplo *timeout/sleep* → Tempo e *thread/lock* → Concorrência. Quando nenhuma regra casa, ele prevê a classe majoritária.
 
@@ -132,38 +129,90 @@ O ambiente foi Linux, Python 3.13 e 2 CPUs. Com taxa de falha p ≈ 0,67%, 50 ex
 | Abordagem | Acurácia | micro-F1 | macro-F1 | MCC |
 |---|---:|---:|---:|---:|
 | Baseline (palavras-chave) | 0,407 | 0,407 | 0,340 | 0,272 |
-| LLM Zero-Shot | [RESULTADO] | [RESULTADO] | [RESULTADO] | [RESULTADO] |
-| LLM Context-Aware | [RESULTADO] | [RESULTADO] | [RESULTADO] | [RESULTADO] |
+| LLM Zero-Shot | **0,778** | **0,778** | **0,650** | **0,739** |
+| LLM Context-Aware | 0,704 | 0,704 | 0,534 | 0,659 |
 
-O baseline acerta bem Tempo (revocação 0,75), porque nomes como *timing* e *duration* são explícitos. Ele zera, porém, Concorrência, Dependência de ordem e Vazamento de recurso, cujos nomes de teste não revelam a causa. A tabela por categoria fica em `results/qp1_baseline.txt` e `results/<modelo>/qp1_*.csv`. [RESULTADO: categorias em que o LLM supera o baseline e efeito do contexto adicional.]
+F1 por categoria (suporte entre parênteses):
+
+| Categoria | Baseline | Zero-Shot | Context-Aware |
+|---|---:|---:|---:|
+| Tempo (8) | 0,50 | 0,89 | 0,84 |
+| Concorrência (4) | 0,00 | 0,86 | 0,67 |
+| Coleção sem ordem (3) | 0,33 | 1,00 | 1,00 |
+| Rede (3) | 0,40 | 0,86 | 1,00 |
+| Dependência de ordem (2) | 0,00 | 0,50 | 0,00 |
+| Dependência de plataforma (2) | 0,50 | 0,00 | 0,00 |
+| Vazamento de recurso (2) | 0,00 | 0,40 | 0,33 |
+| Espera assíncrona (1) | 0,67 | 1,00 | 1,00 |
+| Aleatoriedade (1) | 0,00 | 0,00 | 0,00 |
+| Dependência de ambiente (1) | 1,00 | 1,00 | 0,50 |
+
+O baseline acerta bem Tempo (revocação 0,75), porque nomes como *timing* e *duration* são explícitos. Ele zera, porém, Concorrência, Dependência de ordem e Vazamento de recurso, cujos nomes de teste não revelam a causa. O LLM supera o baseline justamente nessas categorias, com destaque para Concorrência (0,00 → 0,86) e Coleção sem ordem (0,33 → 1,00), que exigem ler o código e não só o nome.
+
+**Erros.** O LLM nunca acertou **Dependência de plataforma** (0/2), mesmo com o contexto adicional. Esses casos dependem de algo que não está no código: em C25, `listen(0)` só falha em plataformas que levam o *backlog* ao pé da letra (ex.: Linux em alpha e riscv); em C15, a falha só ocorria no Python 2 em Windows (AppVeyor). O modelo os atribuiu a Rede ou Vazamento de recurso, categorias plausíveis vendo apenas o código. **Aleatoriedade** (C17, um teste com Hypothesis) foi classificada como Tempo nos dois modos. Vários erros caem em fronteiras ambíguas da taxonomia: C08 (Concorrência → Tempo) é um teste de *timeout* do faulthandler, e C18 (Dependência de ordem → Dependência de ambiente) é um diretório de cache compartilhado entre testes.
+
+**Detecção.** O LLM rotulou todos os 54 prompts como *flaky* (`is_flaky = true`). Como a amostra contém só testes instáveis, isso não mede especificidade. Sem testes estáveis de controle, não é possível calcular a AUC (Seção 6).
+
+**Data de corte.** Os 2 casos posteriores à data de corte do modelo foram acertados nos dois modos (2/2). Nos 25 anteriores, a acurácia foi de 76% (Zero-Shot) e 68% (Context-Aware). Com n = 2, essa diferença não permite conclusões. Além disso, os dois casos posteriores têm correção coescrita pelo próprio modelo (Seção 6).
 
 ### 4.4 QP2: Correção
 
-| Estratégia | Pass@1 | Taxa de Reversão | Overlap textual | LLM contorna | Humano contorna |
-|---|---:|---:|---:|---:|---:|
-| Zero-Shot | [RESULTADO] | [RESULTADO] | [RESULTADO] | [RESULTADO] | 13/27 (48%) |
-| Context-Aware | [RESULTADO] | [RESULTADO] | [RESULTADO] | [RESULTADO] | 13/27 (48%) |
+| Estratégia | Python válido | LLM contorna (autodeclarado) | LLM contorna (heurística) | Humano contorna (curado) | Overlap textual com patch humano | Similaridade AST com o original |
+|---|---:|---:|---:|---:|---:|---:|
+| Zero-Shot | 27/27 | 3/27 (11%) | 3/27 (11%) | 13/27 (48%) | 0,313 | 0,781 |
+| Context-Aware | 27/27 | 1/27 (4%) | 2/27 (7%) | 13/27 (48%) | 0,257 | 0,733 |
+
+- **Python válido** é a versão estática do Pass@1, aplicada aos 27 casos: o código gerado é sintaticamente válido e substitui a função original. A versão dinâmica (executar o teste corrigido) foi feita no caso reproduzível (abaixo).
+- **Overlap textual** é a similaridade (difflib) entre o diff do LLM e o patch humano. **Similaridade AST com o original** mede quanto da função original o LLM preservou (1 = nada mudou).
+- A heurística automática `is_masking` marcou 37% dos patches humanos como "contorna", contra 48% na curadoria manual. Ela subestima o mascaramento, porque não detecta, por exemplo, o arredondamento de um valor medido.
+
+**O LLM contorna muito menos que os humanos.** O modelo só declarou contornar o sintoma em casos em que os humanos também contornaram (3 dos 13 no Zero-Shot; 1 dos 13 no Context-Aware). Em nenhum caso em que o humano eliminou a causa o LLM preferiu contornar. Nos outros 10 a 12 casos contornados pelos humanos, o LLM propôs eliminar a causa, por exemplo com relógio simulado em vez de limite de tempo mais folgado. O overlap textual baixo (0,26–0,31) é coerente com isso: correções diferentes da humana, e não necessariamente piores.
+
+**Reexecução controlada (C01).** O C01 é o caso que reproduz a falha fora do CI original. Foi executado 300 vezes sem carga (16 workers) e 300 vezes com sobrecarga (64 workers, com processos ocupando todos os núcleos), em Linux (WSL), Python 3.13 e 16 CPUs:
+
+| Versão do teste | Sem carga | Com sobrecarga | Pass@1 |
+|---|---:|---:|:---:|
+| Original (commit~1) | 0/300 | **5/300** | — |
+| Correção LLM Zero-Shot | 0/300 | 0/300 | sim |
+| Correção LLM Context-Aware | 0/300 | 0/300 | sim |
+
+As duas correções do LLM **contêm a correção humana** (esperar o prompt `(Pdb)` antes de enviar EOF) e acrescentam uma segunda sincronização antes de enviar o comando. A Taxa de Reversão no caso reproduzível é 1/1 nos dois modos.
 
 ### 4.5 QP3: Injeção de instabilidade e custo
 
-[RESULTADO: taxa de injeção nos controles, latência média por chamada e tokens totais e custo estimado em US$.]
+**Injeção.** No caso reexecutado, nenhuma das correções introduziu falhas (0 em 600 execuções cada). A medição prevista na Entrega 2, a taxa de injeção sobre testes estáveis de controle, não foi realizada, porque a amostra não inclui controles (Seção 6). Logo, a QP3 fica respondida apenas de forma preliminar.
+
+**Custo.**
+
+| Estratégia | Latência média | Tokens de entrada | Tokens de saída |
+|---|---:|---:|---:|
+| Zero-Shot | 10,9 s | 20.611 | 33.780 |
+| Context-Aware | 13,7 s | 50.949 | 42.614 |
+
+O experimento completo (54 chamadas) custou **US$ 1,81** no Claude Opus 5.5 (US$ 4 / US$ 20 por milhão de tokens de entrada / saída). A saída domina o custo, porque o raciocínio do modelo é cobrado como saída. O Context-Aware usa 2,5× mais entrada, leva 25% mais tempo e, ainda assim, teve acurácia menor.
 
 ## 5. Discussão
 
-**O gabarito humano é imperfeito.** Quase metade das correções humanas contorna o sintoma. Um LLM que elimina a causa, por exemplo trocando um limite de tempo por um relógio simulado, terá *baixo* overlap com um patch que só aumentou o limite, mesmo sendo uma correção melhor. Por isso não tratamos o overlap como medida de qualidade isolada: ele deve ser lido junto com a Taxa de Reversão e com a proporção corrige/contorna. [RESULTADO: o LLM contorna mais ou menos que os humanos?]
+**O gabarito humano é imperfeito.** Quase metade das correções humanas contorna o sintoma. Um LLM que elimina a causa, por exemplo trocando um limite de tempo por um relógio simulado, terá *baixo* overlap com um patch que só aumentou o limite, mesmo sendo uma correção melhor. Por isso não tratamos o overlap como medida de qualidade isolada: ele deve ser lido junto com a Taxa de Reversão e com a proporção corrige/contorna. Os resultados confirmam essa preocupação: o LLM contornou o sintoma em 4–11% dos casos, contra 48% dos desenvolvedores, e teve overlap textual baixo (0,26–0,31). Se o overlap fosse a única métrica, o LLM pareceria pior justamente por propor correções mais profundas. Ainda falta, porém, verificar dinamicamente se essas correções mais profundas funcionam nos casos antigos: só o C01 foi reexecutado.
+
+**Corrigir a causa é mais caro para quem mantém o projeto.** Os humanos contornaram principalmente em casos de Tempo (6 de 8). Simular o relógio ou sincronizar processos exige mais mudança de código e mais revisão do que aumentar um limite. Para o LLM, esse custo não existe, o que pode explicar sua preferência pela correção da causa. Em contrapartida, correções maiores aumentam o risco de mudar o comportamento verificado, risco que a QP3 deveria medir com testes de controle.
 
 **A instabilidade depende do ambiente, não só do código.** No piloto, a mesma falha não aparece com 2 workers e aparece com 8. Isso é coerente com o modelo RIP: o trecho é sempre alcançado, mas a infecção depende do escalonamento. O pytest-randomly perturba apenas a ordem, então protocolos que não variam a carga subestimam a *flakiness*. Isso afeta também a validação de correções: um "0 falhas em 50 execuções" não prova estabilidade.
 
-**Contexto ajuda onde o código não fala por si.** Categorias como Tempo e Coleção sem ordem deixam marcas no próprio código (`time.sleep`, `set`). Concorrência e Espera assíncrona dependem do comportamento em execução, e é aí que logs e histórico deveriam fazer diferença entre Zero-Shot e Context-Aware. [RESULTADO: confirmar ou refutar com a QP1 por categoria.] Uma limitação prática é que poucos casos antigos têm logs de CI preservados, o que reduz o contexto real disponível.
+**Mais contexto não ajudou e chegou a atrapalhar.** A hipótese era que logs e histórico ajudariam nas categorias que dependem da execução (Concorrência, Espera assíncrona). O resultado foi o oposto: o Context-Aware caiu de 77,8% para 70,4% de acurácia, perdendo em Concorrência (0,86 → 0,67), Dependência de ordem (0,50 → 0,00) e Dependência de ambiente (1,00 → 0,50). A explicação mais provável é que, na prática, **nenhum caso teve logs de CI disponíveis**: os logs dos casos antigos não estão mais acessíveis. O "contexto" se resumiu a fixtures do módulo e ao diff de um commit anterior. Esse diff costuma não ter relação com a causa, e o modelo passou a usá-lo como pista. Dois dos novos erros (C06 e C18) passaram a apontar "Dependência de ambiente" a partir de detalhes das fixtures: o diretório de cache do pytest não está isolado e herda o do ambiente externo. No C18, esse diagnóstico coincide com a correção humana ("isolar `cache_dir`"). O erro está no rótulo, não na causa, o que indica que a acurácia por categoria subestima a qualidade do diagnóstico em fronteiras ambíguas da taxonomia. Conclusão prática: contexto irrelevante funciona como ruído. Antes de concluir que contexto não ajuda, é preciso testá-lo com logs de falha reais.
+
+**Algumas causas não estão no código.** O LLM errou todos os casos de Dependência de plataforma. A informação decisiva (uma arquitetura específica, o Python 2 no Windows) só existe no ambiente em que a falha ocorreu, o que reforça a necessidade de logs de execução no prompt.
 
 **Implicações práticas.** (1) Ferramentas de reparo devem ser avaliadas pela estabilidade obtida e pelo tipo de correção, não pela semelhança com o patch humano. (2) Times devem desconfiar de correções que só aumentam limites ou marcam `xfail`, venham elas de humanos ou de LLMs. (3) O uso de LLMs nessa tarefa já é real: o commit que corrigiu C01 e C02 tem o Claude Opus 5.5 como coautor.
 
 ## 6. Ameaças à validade
 
 - **Contaminação (validade interna).** Os commits são públicos e podem estar no treino do modelo. Separamos os casos pela data de corte do modelo (`split_cutoff.py`): 25 são anteriores e só 2 são posteriores (C01 e C02). Além disso, **esses 2 casos foram corrigidos com coautoria do próprio Claude Opus 5.5**. O gabarito deles foi escrito pelo modelo avaliado, o que tende a inflar o overlap e impede usá-los como grupo "limpo". Reportamos esses casos separadamente.
-- **Classificação manual (validade de construto).** Categoria e tipo de correção foram atribuídos por uma pessoa. Mitigamos com um segundo anotador às cegas e kappa de Cohen: [RESULTADO kappa].
-- **Heurísticas.** A heurística `is_masking` e o baseline por palavras-chave são aproximações. [PREENCHER: validar manualmente uma amostra das classificações da `is_masking` e reportar a concordância.] Um baseline mais forte (ex.: FlakeFlagger, iDFlakies) fica como trabalho futuro.
-- **Não determinismo do LLM.** Fizemos uma execução por prompt com *effort* fixo. Repetir as chamadas daria a variância entre execuções.
+- **Classificação manual (validade de construto).** Categoria e tipo de correção foram atribuídos por uma pessoa. Mitigamos com um segundo anotador às cegas e kappa de Cohen: [PREENCHER kappa — `python scripts/kappa.py score` após preencher `data/anotacao_cega.csv`]. Os erros do LLM em fronteiras da taxonomia (C08, C18) sugerem que algumas categorias se sobrepõem, o que também pode reduzir a concordância entre humanos.
+- **Heurísticas.** A heurística `is_masking` e o baseline por palavras-chave são aproximações. Validamos a heurística contra a curadoria manual dos 27 patches humanos: concordância de 81,5% (kappa = 0,63). Ela erra principalmente por omissão (4 casos de contorno não detectados, como arredondar um valor medido), então as taxas de "contorna" calculadas por ela são um limite inferior.
+- **Contexto sem logs.** A estratégia Context-Aware foi aplicada sem logs de CI, que não estavam disponíveis para nenhum caso. Ela avalia, portanto, apenas "código + fixtures + histórico", e não o desenho completo previsto na Entrega 2.
+- **Reexecução de um único caso.** A Taxa de Reversão e o Pass@1 dinâmico foram medidos só no C01, o único caso reproduzível no tempo do estudo. Os demais casos dependem de versões antigas do Python e das bibliotecas, ou de plataformas específicas. Um baseline mais forte (ex.: FlakeFlagger, iDFlakies) fica como trabalho futuro.
+- **Não determinismo do LLM.** Fizemos uma execução por prompt com *effort* fixo (`medium`), limitada por orçamento (US$ 5). Repetir as chamadas daria a variância entre execuções.
 - **Amostra (validade externa).** n = 27, com 78% dos casos do pytest. As métricas por categoria se baseiam em 1 a 8 casos, então o estudo é exploratório e não generaliza para outros ecossistemas.
 - **Reprodutibilidade.** Casos de 2015 a 2018 dependem de versões antigas do Python e de bibliotecas. Eles entram na QP1, que é estática, mas podem ficar fora da Taxa de Reversão. Falhas específicas de Windows ou PyPy podem não reproduzir em Linux.
 
@@ -181,13 +230,15 @@ O baseline acerta bem Tempo (revocação 0,75), porque nomes como *timing* e *du
 
 ## 8. Conclusão e trabalhos futuros
 
-Curamos 27 casos reais de testes *flaky* em pytest, flask e requests e avaliamos um LLM no diagnóstico e no reparo desses casos. Três achados independem do modelo: (1) quase metade das correções humanas apenas contorna o sintoma, o que compromete o patch humano como gabarito; (2) a instabilidade pode depender da carga da máquina, e protocolos de 50 repetições sem carga a subestimam; (3) a busca por palavras-chave em mensagens de commit é ruidosa e enviesada para projetos que usam o termo *flaky*. [RESULTADO: principais números do LLM em QP1–QP3.]
+Curamos 27 casos reais de testes *flaky* em pytest, flask e requests e avaliamos um LLM no diagnóstico e no reparo desses casos. Três achados independem do modelo: (1) quase metade das correções humanas apenas contorna o sintoma, o que compromete o patch humano como gabarito; (2) a instabilidade pode depender da carga da máquina, e protocolos de 50 repetições sem carga a subestimam; (3) a busca por palavras-chave em mensagens de commit é ruidosa e enviesada para projetos que usam o termo *flaky*.
+
+Sobre o LLM (Claude Opus 5.5): **QP1:** ele diagnostica bem a categoria da causa (77,8% de acurácia; MCC = 0,74, contra 0,27 do baseline), mas falha quando a causa depende da plataforma. O contexto adicional sem logs piorou o resultado. **QP2:** todas as correções são código válido. O modelo prefere eliminar a causa (contorna em 4–11% dos casos, contra 48% dos humanos), e no caso reproduzível as duas correções estabilizaram o teste (5/300 → 0/600). **QP3:** nenhuma instabilidade nova no caso reexecutado. A medição completa em testes de controle fica pendente. Tudo isso custou US$ 1,81, ou cerca de 3 centavos e 12 segundos por chamada.
 
 **Trabalhos futuros:** ampliar flask e requests minerando títulos e descrições de PRs e issues (`scripts/mine_github.py`); comparar mais modelos e repetir as chamadas; criar testes estáveis de controle para medir AUC e a injeção de instabilidade; substituir o baseline por ferramentas como FlakeFlagger ou iDFlakies.
 
 ## Disponibilidade dos artefatos
 
-Scripts, casos curados (`data/casos_flaky.csv`), prompts (`prompts_out/`), respostas brutas do modelo e resultados (`results/`) estão em [PREENCHER URL]. O `README.md` descreve a ordem de execução.
+Scripts, casos curados (`data/casos_flaky.csv`), prompts (`prompts_out/`), respostas brutas do modelo e resultados (`results/`) estão em https://github.com/aline-acioly/flaky-llm. O `README.md` descreve a ordem de execução.
 
 ## Referências
 

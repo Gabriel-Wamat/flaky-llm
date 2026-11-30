@@ -1,0 +1,28 @@
+id,real,previsto
+C01,Espera assíncrona,Espera assíncrona
+C02,Tempo,Tempo
+C03,Concorrência,Concorrência
+C04,Tempo,Tempo
+C05,Dependência de ordem,Vazamento de recurso
+C06,Vazamento de recurso,Vazamento de recurso
+C07,Coleção sem ordem,Coleção sem ordem
+C08,Concorrência,Tempo
+C09,Tempo,Tempo
+C10,Tempo,Tempo
+C11,Tempo,Tempo
+C12,Rede,Rede
+C13,Tempo,Tempo
+C14,Vazamento de recurso,Dependência de ordem
+C15,Dependência de plataforma,Vazamento de recurso
+C16,Tempo,Tempo
+C17,Aleatoriedade,Tempo
+C18,Dependência de ordem,Dependência de ordem
+C19,Coleção sem ordem,Coleção sem ordem
+C20,Dependência de ambiente,Dependência de ambiente
+C21,Tempo,Tempo
+C22,Concorrência,Concorrência
+C23,Concorrência,Concorrência
+C24,Coleção sem ordem,Coleção sem ordem
+C25,Dependência de plataforma,Rede
+C26,Rede,Rede
+C27,Rede,Rede

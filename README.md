@@ -8,7 +8,7 @@ echo ANTHROPIC_API_KEY=sk-ant-... > .env            # .env está no .gitignore: 
 ```
 - `data/casos_flaky.csv` já está no repositório (27 casos; colunas mapeadas em `scripts/common.py`).
 - Rode sempre a partir da raiz do projeto. No Windows, defina `PYTHONUTF8=1`.
-- Modelo avaliado: **Claude Opus 5.5** (`claude-opus-5-5`), effort `high`. Esse modelo não aceita
+- Modelo avaliado: **Claude Opus 5.5** (`claude-opus-5-5`), effort `medium`, trava de gasto `--budget 4.5`. Esse modelo não aceita
   `temperature`: o determinismo é controlado fixando modelo, effort e prompts (declarar no artigo).
 
 ## Pipeline (ordem de execução)

@@ -1,0 +1,16 @@
+{
+ "id": "C11",
+ "mode": "zero_shot",
+ "run": 0,
+ "latency_s": 11.315478563308716,
+ "tokens_in": 608,
+ "tokens_out": 1178,
+ "raw": "{\"is_flaky\": true, \"categoria\": \"Tempo\", \"root_cause\": \"The test depends on real wall-clock time. It assumes three time.sleep(0.01) calls produce a measured duration that rounds to at least 0.03 s. On some platforms (notably Windows, with its coarse clock resolution), or due to timer granularity and scheduling, the measured time can be slightly lower and round down to 0.02, so the assertion fails intermittently.\", \"fix_type\": \"eliminates_cause\", \"fixed_test_code\": \"def test_timing_function(self, testdir, run_and_parse, mock_timing):\\n    testdir.makepyfile(\\n        \\\"\\\"\\\"\\n        from _pytest import timing\\n        def setup_module():\\n            timing.sleep(1)\\n        def teardown_module():\\n            timing.sleep(2)\\n        def test_sleep():\\n            timing.sleep(4)\\n    \\\"\\\"\\\"\\n    )\\n    result, dom = run_and_parse()\\n    node = dom.find_first_by_tag(\\\"testsuite\\\")\\n    tnode = node.find_first_by_tag(\\\"testcase\\\")\\n    val = tnode[\\\"time\\\"]\\n    assert float(val) == 7.0\\n\"}",
+ "parsed": {
+  "is_flaky": true,
+  "categoria": "Tempo",
+  "root_cause": "The test depends on real wall-clock time. It assumes three time.sleep(0.01) calls produce a measured duration that rounds to at least 0.03 s. On some platforms (notably Windows, with its coarse clock resolution), or due to timer granularity and scheduling, the measured time can be slightly lower and round down to 0.02, so the assertion fails intermittently.",
+  "fix_type": "eliminates_cause",
+  "fixed_test_code": "def test_timing_function(self, testdir, run_and_parse, mock_timing):\n    testdir.makepyfile(\n        \"\"\"\n        from _pytest import timing\n        def setup_module():\n            timing.sleep(1)\n        def teardown_module():\n            timing.sleep(2)\n        def test_sleep():\n            timing.sleep(4)\n    \"\"\"\n    )\n    result, dom = run_and_parse()\n    node = dom.find_first_by_tag(\"testsuite\")\n    tnode = node.find_first_by_tag(\"testcase\")\n    val = tnode[\"time\"]\n    assert float(val) == 7.0\n"
+ }
+}

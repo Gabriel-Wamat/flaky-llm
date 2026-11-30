@@ -1,0 +1,16 @@
+{
+ "id": "C12",
+ "mode": "context_aware",
+ "run": 0,
+ "latency_s": 8.247521162033081,
+ "tokens_in": 1039,
+ "tokens_out": 961,
+ "raw": "{\"is_flaky\": true, \"categoria\": \"Rede\", \"root_cause\": \"The test runs pytest with --pastebin=all but does not request the class's `pastebinlist` fixture, which monkeypatches `create_new_paste`. The inner pytest run therefore makes a real HTTP request to the external paste service (bpaste.net). The outcome then depends on network availability, latency and the remote service's health, so the test fails intermittently on CI even though the code under test is unchanged.\", \"fix_type\": \"eliminates_cause\", \"fixed_test_code\": \"def test_non_ascii_paste_text(self, testdir, pastebinlist):\\n    \\\"\\\"\\\"Make sure that text which contains non-ascii characters is pasted\\n    correctly. See #1219.\\n    \\\"\\\"\\\"\\n    testdir.makepyfile(\\n        test_unicode=\\\"\\\"\\\"\\\\\\n        def test():\\n            assert '\\u263a' == 1\\n        \\\"\\\"\\\"\\n    )\\n    result = testdir.runpytest(\\\"--pastebin=all\\\")\\n    expected_msg = \\\"*assert '\\u263a' == 1*\\\"\\n    result.stdout.fnmatch_lines(\\n        [\\n            expected_msg,\\n            \\\"*== 1 failed in *\\\",\\n            \\\"*Sending information to Paste Service*\\\",\\n        ]\\n    )\\n    assert len(pastebinlist) == 1\\n\"}",
+ "parsed": {
+  "is_flaky": true,
+  "categoria": "Rede",
+  "root_cause": "The test runs pytest with --pastebin=all but does not request the class's `pastebinlist` fixture, which monkeypatches `create_new_paste`. The inner pytest run therefore makes a real HTTP request to the external paste service (bpaste.net). The outcome then depends on network availability, latency and the remote service's health, so the test fails intermittently on CI even though the code under test is unchanged.",
+  "fix_type": "eliminates_cause",
+  "fixed_test_code": "def test_non_ascii_paste_text(self, testdir, pastebinlist):\n    \"\"\"Make sure that text which contains non-ascii characters is pasted\n    correctly. See #1219.\n    \"\"\"\n    testdir.makepyfile(\n        test_unicode=\"\"\"\\\n        def test():\n            assert '☺' == 1\n        \"\"\"\n    )\n    result = testdir.runpytest(\"--pastebin=all\")\n    expected_msg = \"*assert '☺' == 1*\"\n    result.stdout.fnmatch_lines(\n        [\n            expected_msg,\n            \"*== 1 failed in *\",\n            \"*Sending information to Paste Service*\",\n        ]\n    )\n    assert len(pastebinlist) == 1\n"
+ }
+}

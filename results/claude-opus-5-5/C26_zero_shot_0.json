@@ -1,0 +1,16 @@
+{
+ "id": "C26",
+ "mode": "zero_shot",
+ "run": 0,
+ "latency_s": 7.532451629638672,
+ "tokens_in": 486,
+ "tokens_out": 734,
+ "raw": "{\"is_flaky\": true, \"categoria\": \"Rede\", \"root_cause\": \"The test makes a real network call to an external host (httpbin.org) and depends on DNS resolution, internet connectivity and how intermediate firewalls treat port 1. Firewalls often silently drop the SYN instead of refusing it, and no timeout is set, so the call can hang for a long time or fail with a different error depending on the environment.\", \"fix_type\": \"eliminates_cause\", \"fixed_test_code\": \"def test_connection_error_invalid_port(self):\\n    \\\"\\\"\\\"Connecting to an invalid port should raise a ConnectionError\\\"\\\"\\\"\\n    import socket\\n    import requests\\n\\n    # Reserve a free local port, then close it so nothing is listening there.\\n    # Connecting to it on loopback yields an immediate 'connection refused'\\n    # without any DNS lookup, external network or firewall involvement.\\n    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\\n    sock.bind((\\\"127.0.0.1\\\", 0))\\n    port = sock.getsockname()[1]\\n    sock.close()\\n\\n    with pytest.raises(requests.exceptions.ConnectionError):\\n        requests.get(\\\"http://127.0.0.1:%d\\\" % port, timeout=5)\\n\"}",
+ "parsed": {
+  "is_flaky": true,
+  "categoria": "Rede",
+  "root_cause": "The test makes a real network call to an external host (httpbin.org) and depends on DNS resolution, internet connectivity and how intermediate firewalls treat port 1. Firewalls often silently drop the SYN instead of refusing it, and no timeout is set, so the call can hang for a long time or fail with a different error depending on the environment.",
+  "fix_type": "eliminates_cause",
+  "fixed_test_code": "def test_connection_error_invalid_port(self):\n    \"\"\"Connecting to an invalid port should raise a ConnectionError\"\"\"\n    import socket\n    import requests\n\n    # Reserve a free local port, then close it so nothing is listening there.\n    # Connecting to it on loopback yields an immediate 'connection refused'\n    # without any DNS lookup, external network or firewall involvement.\n    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\n    sock.bind((\"127.0.0.1\", 0))\n    port = sock.getsockname()[1]\n    sock.close()\n\n    with pytest.raises(requests.exceptions.ConnectionError):\n        requests.get(\"http://127.0.0.1:%d\" % port, timeout=5)\n"
+ }
+}

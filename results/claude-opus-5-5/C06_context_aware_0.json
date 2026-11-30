@@ -1,0 +1,16 @@
+{
+ "id": "C06",
+ "mode": "context_aware",
+ "run": 0,
+ "latency_s": 11.526267051696777,
+ "tokens_in": 2412,
+ "tokens_out": 1179,
+ "raw": "{\"is_flaky\": true, \"categoria\": \"Dependência de ambiente\", \"root_cause\": \"Unlike `stepwise_testdir`, the `error_testdir` fixture does not isolate pytest's cache directory. Under CI/tox, `cache_dir` can be inherited from the outer environment, so `--stepwise` in `test_fail_on_errors` may read a stale `cache/stepwise` entry left by other runs. The run then starts from a different test or skips `test_error`, and the result depends on the environment and on which tests ran before. This diagnosis comes from the fixture code and the fixture comment about tox's cache making this module flaky; CI logs were not available to confirm it.\", \"fix_type\": \"eliminates_cause\", \"fixed_test_code\": \"def test_fail_on_errors(error_testdir):\\n    # Use an isolated, per-test cache directory so stepwise state from the\\n    # surrounding environment (e.g. tox's cache dir) or other runs cannot leak in.\\n    error_testdir.makeini(\\n        \\\"\\\"\\\"\\n        [pytest]\\n        cache_dir = .cache\\n    \\\"\\\"\\\"\\n    )\\n    result = error_testdir.runpytest(\\\"-v\\\", \\\"--strict-markers\\\", \\\"--stepwise\\\")\\n\\n    assert not result.stderr.str()\\n    stdout = result.stdout.str()\\n\\n    assert \\\"test_error ERROR\\\" in stdout\\n    assert \\\"test_success_after_fail\\\" not in stdout\\n\"}",
+ "parsed": {
+  "is_flaky": true,
+  "categoria": "Dependência de ambiente",
+  "root_cause": "Unlike `stepwise_testdir`, the `error_testdir` fixture does not isolate pytest's cache directory. Under CI/tox, `cache_dir` can be inherited from the outer environment, so `--stepwise` in `test_fail_on_errors` may read a stale `cache/stepwise` entry left by other runs. The run then starts from a different test or skips `test_error`, and the result depends on the environment and on which tests ran before. This diagnosis comes from the fixture code and the fixture comment about tox's cache making this module flaky; CI logs were not available to confirm it.",
+  "fix_type": "eliminates_cause",
+  "fixed_test_code": "def test_fail_on_errors(error_testdir):\n    # Use an isolated, per-test cache directory so stepwise state from the\n    # surrounding environment (e.g. tox's cache dir) or other runs cannot leak in.\n    error_testdir.makeini(\n        \"\"\"\n        [pytest]\n        cache_dir = .cache\n    \"\"\"\n    )\n    result = error_testdir.runpytest(\"-v\", \"--strict-markers\", \"--stepwise\")\n\n    assert not result.stderr.str()\n    stdout = result.stdout.str()\n\n    assert \"test_error ERROR\" in stdout\n    assert \"test_success_after_fail\" not in stdout\n"
+ }
+}

@@ -1,0 +1,24 @@
+{
+ "id": "C01",
+ "label": "baseline",
+ "no_load": {
+  "failed": 0,
+  "passed": 300,
+  "runs": 300,
+  "workers": 16,
+  "seconds": 15.5,
+  "rc": 0,
+  "tail": "bringing up nodes...\nbringing up nodes...\n\n........................................................................ [ 24%]\n........................................................................ [ 48%]\n........................................................................ [ 72%]\n........................................................................ [ 96%]\n............                                                             [100%]\n300 passed in 15.09s\n"
+ },
+ "overload": {
+  "failed": 5,
+  "passed": 295,
+  "runs": 300,
+  "workers": 64,
+  "seconds": 66.7,
+  "rc": 1,
+  "tail": "y/flaky/venv/lib/python3.13/site-packages/pexpect/expect.py:144: TIMEOUT\n=========================== short test summary info ============================\nFAILED testing/test_debugging.py::TestPDB::test_pdb_and_capsys[221-300] - pex...\nFAILED testing/test_debugging.py::TestPDB::test_pdb_and_capsys[48-300] - pexp...\nFAILED testing/test_debugging.py::TestPDB::test_pdb_and_capsys[289-300] - pex...\nFAILED testing/test_debugging.py::TestPDB::test_pdb_and_capsys[286-300] - pex...\nFAILED testing/test_debugging.py::TestPDB::test_pdb_and_capsys[77-300] - pexp...\n5 failed, 295 passed in 65.03s (0:01:05)\n"
+ },
+ "total_failures": 5,
+ "reproduced_or_fixed": true
+}

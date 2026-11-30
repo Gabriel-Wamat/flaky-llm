@@ -1,0 +1,16 @@
+{
+ "id": "C25",
+ "mode": "zero_shot",
+ "run": 0,
+ "latency_s": 6.277942419052124,
+ "tokens_in": 466,
+ "tokens_out": 716,
+ "raw": "{\"is_flaky\": true, \"categoria\": \"Rede\", \"root_cause\": \"The helper binds to a fixed port (self.port) without SO_REUSEADDR. If that port is still in TIME_WAIT from a previous test, or is held by another process or parallel test worker, bind() intermittently fails with 'Address already in use'. A listen backlog of 0 can also make connections refused on some platforms under load.\", \"fix_type\": \"eliminates_cause\", \"fixed_test_code\": \"def _create_socket_and_bind(self):\\n    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\\n    try:\\n        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\\n        # Let the OS pick a free ephemeral port to avoid collisions/TIME_WAIT conflicts\\n        sock.bind((self.host, 0))\\n        self.port = sock.getsockname()[1]\\n        sock.listen(5)\\n    except Exception:\\n        sock.close()\\n        raise\\n    return sock\\n\"}",
+ "parsed": {
+  "is_flaky": true,
+  "categoria": "Rede",
+  "root_cause": "The helper binds to a fixed port (self.port) without SO_REUSEADDR. If that port is still in TIME_WAIT from a previous test, or is held by another process or parallel test worker, bind() intermittently fails with 'Address already in use'. A listen backlog of 0 can also make connections refused on some platforms under load.",
+  "fix_type": "eliminates_cause",
+  "fixed_test_code": "def _create_socket_and_bind(self):\n    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\n    try:\n        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n        # Let the OS pick a free ephemeral port to avoid collisions/TIME_WAIT conflicts\n        sock.bind((self.host, 0))\n        self.port = sock.getsockname()[1]\n        sock.listen(5)\n    except Exception:\n        sock.close()\n        raise\n    return sock\n"
+ }
+}

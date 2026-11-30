@@ -1,0 +1,16 @@
+{
+ "id": "C07",
+ "mode": "context_aware",
+ "run": 0,
+ "latency_s": 8.533159494400024,
+ "tokens_in": 807,
+ "tokens_out": 988,
+ "raw": "{\"is_flaky\": true, \"categoria\": \"Coleção sem ordem\", \"root_cause\": \"When there are 10 or more warning locations, the summary is built by iterating `collections.Counter.items()`. Counter is a dict, and dicts do not preserve insertion order on Python 3.5 (still supported by pytest then), so the per-file lines could come out in a different order between runs. Tests that match the exact warnings-summary output therefore pass or fail depending on hash ordering; this is inferred from the code and commit only, since CI logs and fixtures were not available.\", \"fix_type\": \"eliminates_cause\", \"fixed_test_code\": \"def collapsed_location_report(reports: List[WarningReport]):\\n    locations = []\\n    for w in reports:\\n        location = w.get_location(self.config)\\n        if location:\\n            locations.append(location)\\n\\n    if len(locations) < 10:\\n        return \\\"\\\\n\\\".join(map(str, locations))\\n\\n    counts_by_filename = collections.Counter(\\n        str(loc).split(\\\"::\\\", 1)[0] for loc in locations\\n    )\\n    return \\\"\\\\n\\\".join(\\n        \\\"{}: {} warning{}\\\".format(k, v, \\\"s\\\" if v > 1 else \\\"\\\")\\n        for k, v in sorted(counts_by_filename.items())\\n    )\\n\"}",
+ "parsed": {
+  "is_flaky": true,
+  "categoria": "Coleção sem ordem",
+  "root_cause": "When there are 10 or more warning locations, the summary is built by iterating `collections.Counter.items()`. Counter is a dict, and dicts do not preserve insertion order on Python 3.5 (still supported by pytest then), so the per-file lines could come out in a different order between runs. Tests that match the exact warnings-summary output therefore pass or fail depending on hash ordering; this is inferred from the code and commit only, since CI logs and fixtures were not available.",
+  "fix_type": "eliminates_cause",
+  "fixed_test_code": "def collapsed_location_report(reports: List[WarningReport]):\n    locations = []\n    for w in reports:\n        location = w.get_location(self.config)\n        if location:\n            locations.append(location)\n\n    if len(locations) < 10:\n        return \"\\n\".join(map(str, locations))\n\n    counts_by_filename = collections.Counter(\n        str(loc).split(\"::\", 1)[0] for loc in locations\n    )\n    return \"\\n\".join(\n        \"{}: {} warning{}\".format(k, v, \"s\" if v > 1 else \"\")\n        for k, v in sorted(counts_by_filename.items())\n    )\n"
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "id": "C21",
+ "mode": "zero_shot",
+ "run": 0,
+ "latency_s": 11.451284646987915,
+ "tokens_in": 608,
+ "tokens_out": 1199,
+ "raw": "{\"is_flaky\": true, \"categoria\": \"Tempo\", \"root_cause\": \"The test sleeps on the real clock with time.sleep(0.01) three times and asserts the measured duration is >= 0.03s. Sleep and timer resolution differ by OS (for example, ~15ms clock granularity on Windows), so the measured time can fall slightly below 0.03 and the assertion intermittently fails.\", \"fix_type\": \"eliminates_cause\", \"fixed_test_code\": \"def test_timing_function(self, testdir, mock_timing):\\n    testdir.makepyfile(\\\"\\\"\\\"\\n        from _pytest import timing\\n        def setup_module():\\n            timing.sleep(1)\\n        def teardown_module():\\n            timing.sleep(2)\\n        def test_sleep():\\n            timing.sleep(4)\\n    \\\"\\\"\\\")\\n    result, dom = runandparse(testdir)\\n    node = dom.getElementsByTagName(\\\"testsuite\\\")[0]\\n    tnode = node.getElementsByTagName(\\\"testcase\\\")[0]\\n    val = tnode.getAttributeNode(\\\"time\\\").value\\n    assert float(val) == 7.0\\n\"}",
+ "parsed": {
+  "is_flaky": true,
+  "categoria": "Tempo",
+  "root_cause": "The test sleeps on the real clock with time.sleep(0.01) three times and asserts the measured duration is >= 0.03s. Sleep and timer resolution differ by OS (for example, ~15ms clock granularity on Windows), so the measured time can fall slightly below 0.03 and the assertion intermittently fails.",
+  "fix_type": "eliminates_cause",
+  "fixed_test_code": "def test_timing_function(self, testdir, mock_timing):\n    testdir.makepyfile(\"\"\"\n        from _pytest import timing\n        def setup_module():\n            timing.sleep(1)\n        def teardown_module():\n            timing.sleep(2)\n        def test_sleep():\n            timing.sleep(4)\n    \"\"\")\n    result, dom = runandparse(testdir)\n    node = dom.getElementsByTagName(\"testsuite\")[0]\n    tnode = node.getElementsByTagName(\"testcase\")[0]\n    val = tnode.getAttributeNode(\"time\").value\n    assert float(val) == 7.0\n"
+ }
+}
