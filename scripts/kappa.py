@@ -1,17 +1,54 @@
-"""Segunda classificação independente + kappa de Cohen.
-  python scripts/kappa.py make   -> data/anotacao_cega.csv (sem a categoria original; o 2º anotador preenche)
-  python scripts/kappa.py score  -> kappa de 'categoria' e 'fix_tipo' (original vs anotador 2)
-Colunas a preencher: categoria_a2 (uma das CATEGORIAS) e fix_tipo_a2 (corrige|contorna)."""
-import sys, pandas as pd
+"""Gera a planilha cega e calcula o kappa após a segunda classificação."""
+import argparse
+from pathlib import Path
+
+import pandas as pd
 from sklearn.metrics import cohen_kappa_score
-from common import load_cases
-if sys.argv[1]=="make":
-    df=load_cases(); out=df[["id","repo","commit","test"]].copy(); out["categoria_a2"]=""; out["fix_tipo_a2"]=""
-    out.to_csv("data/anotacao_cega.csv",index=False); print("gerado data/anotacao_cega.csv")
-else:
-    o=load_cases().set_index("id"); a=pd.read_csv("data/anotacao_cega.csv").set_index("id").dropna(subset=["categoria_a2"])
-    j=o.join(a[["categoria_a2","fix_tipo_a2"]],how="inner")
-    print("n =",len(j),"kappa categoria =",round(cohen_kappa_score(j.categoria,j.categoria_a2),3))
-    if "estrategia" in j and j.fix_tipo_a2.notna().any():
-        print("kappa fix_tipo =",round(cohen_kappa_score(j.estrategia,j.fix_tipo_a2),3))
-    print("Discordâncias:\n",j[j.categoria!=j.categoria_a2][["categoria","categoria_a2"]])
+
+from common import CATEGORIAS, load_cases
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("acao", choices=["make", "score"])
+    parser.add_argument("--planilha", type=Path, default=Path("data/anotacao_cega.csv"))
+    args = parser.parse_args()
+    cases = load_cases().set_index("id")
+    if not cases.index.is_unique:
+        parser.exit(1, "A base contém IDs repetidos.\n")
+    path = args.planilha
+    if args.acao == "make":
+        if path.exists():
+            parser.exit(message=f"Planilha já disponível em {path}.\n")
+        sheet = cases[["repo", "commit", "test"]].assign(categoria_a2="", fix_tipo_a2="")
+        sheet.to_csv(path)
+        return
+
+    sheet = pd.read_csv(path, keep_default_na=False).set_index("id")
+    if not sheet.index.is_unique or set(sheet.index) != set(cases.index):
+        parser.exit(1, "Os IDs devem corresponder aos casos originais, sem duplicatas.\n")
+    sheet = sheet.loc[cases.index]
+    fields = [("categoria", "categoria_a2", CATEGORIAS),
+              ("estrategia", "fix_tipo_a2", ["corrige", "contorna"])]
+    for _, column, allowed in fields:
+        if column not in sheet:
+            parser.exit(1, f"Coluna ausente: {column}.\n")
+        values = sheet[column].str.strip()
+        missing = values.eq("")
+        if missing.any():
+            parser.exit(1, f"Anotação pendente: {int(missing.sum())}/{len(sheet)} casos sem {column}.\n")
+        if not values.isin(allowed).all():
+            parser.exit(1, f"Rótulo inválido em {column}. Valores aceitos: {', '.join(allowed)}.\n")
+        sheet[column] = values
+
+    for original, second, _ in fields:
+        first, other = cases[original], sheet[second]
+        different = first.ne(other)
+        kappa = cohen_kappa_score(first, other)
+        print(f"{second}: kappa = {kappa:.3f}; acordo = {(~different).sum()}/{len(first)}")
+        if different.any():
+            print(pd.concat([first, other], axis=1).loc[different].to_string())
+
+
+if __name__ == "__main__":
+    main()

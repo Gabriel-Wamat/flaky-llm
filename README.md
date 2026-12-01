@@ -24,7 +24,7 @@ diagnosticar a causa raiz de testes *flaky* reais em projetos Python e corrigi-l
 | QP2: correções que só contornam o sintoma | humanos: 13/27 (48%) | 3/27 (11%) | 1/27 (4%) |
 | C01 reexecutado sob sobrecarga (falhas/300) | original: 5 | **0** | **0** |
 
-- **Custo total:** US$ 1,81 pela API (54 chamadas).
+- **Custo estimado das 54 respostas arquivadas:** US$ 1,76, com base nos tokens registrados e nas tarifas usadas pelo script.
 - **Context-Aware:** rodou sem logs de CI, que não estavam disponíveis para nenhum caso, e teve desempenho pior que o Zero-Shot.
 - **Detalhes:** saídas completas em `results/`.
 
@@ -34,7 +34,7 @@ diagnosticar a causa raiz de testes *flaky* reais em projetos Python e corrigi-l
 data/
   casos_flaky.csv        27 casos curados (repo, commit, teste, categoria, tipo de correção)
   casos_com_grupo.csv    casos separados por data de corte do modelo (contaminação)
-  anotacao_cega.csv      planilha para a 2ª classificação independente (kappa)
+  anotacao_cega.csv      segunda anotação, feita por IA e comparada à curadoria humana
 prompts_out/             54 prompts gerados (C01.json ... C27.json, Zero-Shot e Context-Aware)
 results/
   qp1_baseline.*         resultado do baseline por palavras-chave
@@ -78,7 +78,7 @@ O Claude Opus 5.5 não aceita `temperature`. A reprodutibilidade vem de fixar mo
 | 3. QP1 (diagnóstico) | `python scripts/metrics_qp1.py --model claude-opus-5-5` | P/R/F1, micro/macro, MCC e baseline |
 | 4. QP2/QP3 (correção) | `python scripts/qp2_qp3.py --model claude-opus-5-5` | `results/claude-opus-5-5/qp2_qp3.csv` |
 | 5. Contaminação | `python scripts/split_cutoff.py --cutoff 2026-06-30` | `data/casos_com_grupo.csv` |
-| 6. Kappa | `python scripts/kappa.py make` → 2º anotador preenche → `python scripts/kappa.py score` | kappa de Cohen |
+| 6. Kappa | `python scripts/kappa.py score` | kappa humano–IA de 0,869 para causa e 0,926 para tipo de correção. [Justificativas por caso](data/anotacao_ia_cega.csv) |
 | 7. Mineração ampliada (opcional) | `GITHUB_TOKEN=... python scripts/mine_github.py` | `data/candidatos_prs.csv` |
 
 **Opções do `run_llm.py`:**

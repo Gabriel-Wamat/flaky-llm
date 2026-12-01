@@ -1,12 +1,12 @@
 # Detecção e Mitigação de Testes Flaky com LLMs: um estudo empírico em projetos Python
 
 **Disciplina:** Fundamentos de Testes de Software — 2026.2
-**Equipe:** [PREENCHER nomes]
+**Equipe:** Aline Acioly, Gabriel Matias, Guímel Filipe e Henrique Carvalho
 **Repositório:** https://github.com/aline-acioly/flaky-llm
 
 ## Resumo
 
-Testes *flaky* passam e falham sobre o mesmo código, o que invalida o pressuposto de determinismo da verificação dinâmica e mina a confiança na integração contínua. Este trabalho investiga em que medida um modelo de linguagem de grande porte (LLM) consegue (i) diagnosticar a causa raiz de testes instáveis, (ii) corrigi-los e (iii) fazê-lo sem introduzir nova instabilidade. Mineramos 29.991 commits de três projetos Python amplamente usados (pytest, flask e requests) e curamos manualmente 27 casos reais de correção de *flakiness*. Classificamos cada caso pela taxonomia de Luo et al. e pelo tipo de correção: se ela elimina a causa ou apenas contorna o sintoma. Avaliamos o Claude Opus 5.5 com dois níveis de contexto (Zero-Shot e Context-Aware) e comparamos o resultado com um baseline de palavras-chave. Os dados mostram que 13 das 27 correções humanas apenas contornam o sintoma (6 de 8 nos casos de tempo), o que torna o patch humano um gabarito fraco para medir correções. O piloto de reexecução mostrou que 50 repetições são insuficientes e que a falha só se manifesta sob carga. Na QP1, o LLM acertou a categoria da causa em 77,8% dos casos no modo Zero-Shot (macro-F1 = 0,65; MCC = 0,74), contra 40,7% do baseline (MCC = 0,27). Surpreendentemente, o contexto adicional piorou o resultado (70,4%; MCC = 0,66). Todas as 54 correções geradas são código Python válido, e o LLM declarou contornar o sintoma em só 1 a 3 dos 27 casos, contra 13 dos desenvolvedores. No único caso reexecutado, ambas as correções do LLM levaram o teste de 5 falhas em 300 execuções sob carga para 0 em 600. O experimento completo custou US$ 1,81.
+Testes *flaky* passam e falham sobre o mesmo código, o que invalida o pressuposto de determinismo da verificação dinâmica e mina a confiança na integração contínua. Este trabalho investiga em que medida um modelo de linguagem de grande porte (LLM) consegue (i) diagnosticar a causa raiz de testes instáveis, (ii) corrigi-los e (iii) fazê-lo sem introduzir nova instabilidade. Mineramos 29.991 commits de três projetos Python amplamente usados (pytest, flask e requests) e curamos manualmente 27 casos reais de correção de *flakiness*. Classificamos cada caso pela taxonomia de Luo et al. e pelo tipo de correção: se ela elimina a causa ou apenas contorna o sintoma. Avaliamos o Claude Opus 5.5 com dois níveis de contexto (Zero-Shot e Context-Aware) e comparamos o resultado com um baseline de palavras-chave. Os dados mostram que 13 das 27 correções humanas apenas contornam o sintoma (6 de 8 nos casos de tempo), o que torna o patch humano um gabarito fraco para medir correções. O piloto de reexecução mostrou que 50 repetições são insuficientes e que a falha só se manifesta sob carga. Na QP1, o LLM acertou a categoria da causa em 77,8% dos casos no modo Zero-Shot (macro-F1 = 0,65; MCC = 0,74), contra 40,7% do baseline (MCC = 0,27). Surpreendentemente, o contexto adicional piorou o resultado (70,4%; MCC = 0,66). Todas as 54 correções geradas são código Python válido, e o LLM declarou contornar o sintoma em só 1 a 3 dos 27 casos, contra 13 dos desenvolvedores. No único caso reexecutado, ambas as correções do LLM levaram o teste de 5 falhas em 300 execuções sob carga para 0 em 600. O custo estimado das 54 respostas arquivadas foi de US$ 1,76.
 
 **Palavras-chave:** testes flaky; modelos de linguagem de grande porte; reparo automático de testes; Python; estudo empírico.
 
@@ -64,7 +64,7 @@ Seguindo o modelo GQM: **analisar** um LLM **com o propósito de** avaliar sua c
 
 \* encontrados com a busca ampliada.
 
-**Classificação.** Cada caso recebeu (a) uma **categoria de causa** baseada na taxonomia de Luo et al. (2014), entre 10 categorias (Tempo, Concorrência, Coleção sem ordem, Rede, Dependência de ordem, Vazamento de recurso, Dependência de plataforma, Espera assíncrona, Aleatoriedade e Dependência de ambiente), e (b) o **tipo de correção**: *corrige a causa* (ordenar coleção, simular tempo com mock, sincronizar) ou *contorna o sintoma* (limite mais folgado, asserção removida, skip/xfail). Um segundo integrante refaz a classificação às cegas (`scripts/kappa.py`), e reportamos o kappa de Cohen.
+**Classificação.** Cada caso recebeu (a) uma **categoria de causa** baseada na taxonomia de Luo et al. (2014), entre 10 categorias (Tempo, Concorrência, Coleção sem ordem, Rede, Dependência de ordem, Vazamento de recurso, Dependência de plataforma, Espera assíncrona, Aleatoriedade e Dependência de ambiente), e (b) o **tipo de correção**: *corrige a causa* (ordenar coleção, simular tempo com mock, sincronizar) ou *contorna o sintoma* (limite mais folgado, asserção removida, skip/xfail). A segunda anotação foi realizada por um subagente do Codex em uma sessão nova, sem o histórico da revisão anterior. Ele recebeu a taxonomia, os identificadores dos testes e os commits. Examinou os diffs e registrou as 27 decisões antes da comparação com a curadoria humana. Calculamos o kappa de Cohen separadamente para cada dimensão.
 
 ### 3.3 Coleta de dados
 
@@ -127,6 +127,10 @@ Problemas de **tempo** são os mais comuns (8/27), e neles os desenvolvedores co
 
 O ambiente foi Linux, Python 3.13 e 2 CPUs. Com taxa de falha p ≈ 0,67%, 50 execuções detectam a instabilidade com só ≈ 28% de probabilidade, e 300 com ≈ 87%. Para 95% são necessárias ≈ 448 execuções (`reexec.py n --p 0.0067`).
 
+**Concordância entre a curadoria humana e a anotação cega por IA.** Houve acordo em 24/27 casos para a categoria da causa (88,9%, κ = 0,869) e em 26/27 para o tipo de correção (96,3%, κ = 0,926). As categorias divergiram em C05, C10 e C17. Em C17, a curadoria registrou aleatoriedade. O subagente atribuiu a falha ao tempo porque a mesma entrada excedeu o prazo em apenas uma das execuções. A única divergência sobre o tipo de correção ocorreu em C22. A curadoria considerou que a trava corrigia a causa. O subagente considerou a mudança um contorno, porque adquirir a trava ainda permite que o teste prossiga antes de a tarefa em segundo plano iniciar. Essa interpretação decorre da leitura do patch. [Relato do pytest sobre C17](https://github.com/pytest-dev/pytest/issues/3707).
+
+Os rótulos usados no cálculo estão em `data/anotacao_cega.csv`. As justificativas e incertezas por caso estão em `data/anotacao_ia_cega.csv`. O comando `python scripts/kappa.py score` reproduz os dois coeficientes. A revisão exploratória anterior, feita com exposição parcial aos resultados, está arquivada separadamente em `data/anotacao_ia.csv`.
+
 ### 4.3 QP1: Diagnóstico
 
 | Abordagem | Acurácia | micro-F1 | macro-F1 | MCC |
@@ -151,6 +155,8 @@ F1 por categoria (suporte entre parênteses):
 | Dependência de ambiente (1) | 1,00 | 1,00 | 0,50 |
 
 O baseline acerta bem Tempo (revocação 0,75), porque nomes como *timing* e *duration* são explícitos. Ele zera, porém, Concorrência, Dependência de ordem e Vazamento de recurso, cujos nomes de teste não revelam a causa. O LLM supera o baseline justamente nessas categorias, com destaque para Concorrência (0,00 → 0,86) e Coleção sem ordem (0,33 → 1,00), que exigem ler o código e não só o nome.
+
+Na comparação dos mesmos 27 casos, os dois prompts acertaram 18 e erraram 5. O Zero-Shot acertou sozinho 3 casos, e o Context-Aware acertou sozinho 1. A diferença de acurácia corresponde, portanto, a dois acertos nesta amostra.
 
 **Erros.** O LLM nunca acertou **Dependência de plataforma** (0/2), mesmo com o contexto adicional. Esses casos dependem de algo que não está no código: em C25, `listen(0)` só falha em plataformas que levam o *backlog* ao pé da letra (ex.: Linux em alpha e riscv); em C15, a falha só ocorria no Python 2 em Windows (AppVeyor). O modelo os atribuiu a Rede ou Vazamento de recurso, categorias plausíveis vendo apenas o código. **Aleatoriedade** (C17, um teste com Hypothesis) foi classificada como Tempo nos dois modos. Vários erros caem em fronteiras ambíguas da taxonomia: C08 (Concorrência → Tempo) é um teste de *timeout* do faulthandler, e C18 (Dependência de ordem → Dependência de ambiente) é um diretório de cache compartilhado entre testes.
 
@@ -189,10 +195,10 @@ As duas correções do LLM **contêm a correção humana** (esperar o prompt `(P
 
 | Estratégia | Latência média | Tokens de entrada | Tokens de saída |
 |---|---:|---:|---:|
-| Zero-Shot | 10,9 s | 20.611 | 33.780 |
-| Context-Aware | 13,7 s | 50.949 | 42.614 |
+| Zero-Shot | 10,9 s | 20.027 | 32.737 |
+| Context-Aware | 13,7 s | 48.443 | 41.464 |
 
-O experimento completo (54 chamadas) custou **US$ 1,81** no Claude Opus 5.5 (US$ 4 / US$ 20 por milhão de tokens de entrada / saída). A saída domina o custo, porque o raciocínio do modelo é cobrado como saída. O Context-Aware usa 2,5× mais entrada, leva 25% mais tempo e, ainda assim, teve acurácia menor.
+Somamos os tokens de cada uma das 54 respostas arquivadas uma vez. Pelas tarifas registradas no script (US$ 4 por milhão de tokens de entrada e US$ 20 por milhão de tokens de saída), o custo estimado foi de **US$ 1,76**. A saída domina o custo, porque o raciocínio do modelo é cobrado como saída. O Context-Aware usou 2,42 vezes o número de tokens de entrada do Zero-Shot, leva 25% mais tempo e, ainda assim, teve acurácia menor.
 
 ## 5. Discussão
 
@@ -211,8 +217,8 @@ O experimento completo (54 chamadas) custou **US$ 1,81** no Claude Opus 5.5 (US$
 ## 6. Ameaças à validade
 
 - **Contaminação (validade interna).** Os commits são públicos e podem estar no treino do modelo. Separamos os casos pela data de corte do modelo (`split_cutoff.py`): 25 são anteriores e só 2 são posteriores (C01 e C02). Além disso, **esses 2 casos foram corrigidos com coautoria do próprio Claude Opus 5.5**. O gabarito deles foi escrito pelo modelo avaliado, o que tende a inflar o overlap e impede usá-los como grupo "limpo". Reportamos esses casos separadamente.
-- **Classificação manual (validade de construto).** Categoria e tipo de correção foram atribuídos por uma pessoa. Mitigamos com um segundo anotador às cegas e kappa de Cohen: [PREENCHER kappa — `python scripts/kappa.py score` após preencher `data/anotacao_cega.csv`]. Os erros do LLM em fronteiras da taxonomia (C08, C18) sugerem que algumas categorias se sobrepõem, o que também pode reduzir a concordância entre humanos.
-- **Heurísticas.** A heurística `is_masking` e o baseline por palavras-chave são aproximações. Validamos a heurística contra a curadoria manual dos 27 patches humanos: concordância de 81,5% (kappa = 0,63). Ela erra principalmente por omissão (4 casos de contorno não detectados, como arredondar um valor medido), então as taxas de "contorna" calculadas por ela são um limite inferior.
+- **Classificação manual (validade de construto).** Categoria e tipo de correção foram atribuídos por uma pessoa. A segunda anotação foi feita por IA, cega aos rótulos da equipe. Os coeficientes estimam a concordância humano–IA. A concordância entre dois integrantes permanece sem estimativa. Os erros do LLM em fronteiras da taxonomia (C08, C18) sugerem que algumas categorias se sobrepõem, o que também pode reduzir a concordância entre humanos.
+- **Heurísticas.** A heurística `is_masking` e o baseline por palavras-chave são aproximações. Validamos a heurística contra a curadoria manual dos 27 patches humanos: concordância de 81,5% (kappa = 0,63). Nos patches humanos, a heurística deixou de detectar quatro contornos e indicou contorno em uma correção da causa. A direção do erro nos patches do LLM permanece desconhecida.
 - **Contexto sem logs.** A estratégia Context-Aware foi aplicada sem logs de CI, que não estavam disponíveis para nenhum caso. Ela avalia, portanto, apenas "código + fixtures + histórico", e não o desenho completo previsto na Entrega 2.
 - **Reexecução de um único caso.** A Taxa de Reversão e o Pass@1 dinâmico foram medidos só no C01, o único caso reproduzível no tempo do estudo. Os demais casos dependem de versões antigas do Python e das bibliotecas, ou de plataformas específicas.
 - **Baseline simples.** O baseline por palavras-chave é deliberadamente simples. Um baseline mais forte (ex.: FlakeFlagger, iDFlakies) fica como trabalho futuro.
@@ -236,7 +242,7 @@ O experimento completo (54 chamadas) custou **US$ 1,81** no Claude Opus 5.5 (US$
 
 Curamos 27 casos reais de testes *flaky* em pytest, flask e requests e avaliamos um LLM no diagnóstico e no reparo desses casos. Três achados independem do modelo: (1) quase metade das correções humanas apenas contorna o sintoma, o que compromete o patch humano como gabarito; (2) a instabilidade pode depender da carga da máquina, e protocolos de 50 repetições sem carga a subestimam; (3) a busca por palavras-chave em mensagens de commit é ruidosa e enviesada para projetos que usam o termo *flaky*.
 
-Sobre o LLM (Claude Opus 5.5): **QP1:** ele diagnostica bem a categoria da causa (77,8% de acurácia; MCC = 0,74, contra 0,27 do baseline), mas falha quando a causa depende da plataforma. O contexto adicional sem logs piorou o resultado. **QP2:** todas as correções são código válido. O modelo prefere eliminar a causa (contorna em 4–11% dos casos, contra 48% dos humanos), e no caso reproduzível as duas correções estabilizaram o teste (5/300 → 0/600). **QP3:** nenhuma instabilidade nova no caso reexecutado. A medição completa em testes de controle fica pendente. Tudo isso custou US$ 1,81, ou cerca de 3 centavos e 12 segundos por chamada.
+Sobre o LLM (Claude Opus 5.5): **QP1:** ele diagnostica bem a categoria da causa (77,8% de acurácia; MCC = 0,74, contra 0,27 do baseline), mas falha quando a causa depende da plataforma. O contexto adicional sem logs piorou o resultado. **QP2:** todas as correções são código válido. O modelo prefere eliminar a causa (contorna em 4–11% dos casos, contra 48% dos humanos), e no caso reproduzível as duas correções estabilizaram o teste (5/300 → 0/600). **QP3:** cada correção de C01 passou nas 600 execuções observadas. A amostra não contém testes originalmente estáveis para estimar a taxa de injeção. O custo estimado das chamadas foi de US$ 1,76, ou cerca de 3 centavos e 12 segundos por chamada.
 
 **Trabalhos futuros:** ampliar flask e requests minerando títulos e descrições de PRs e issues (`scripts/mine_github.py`); comparar mais modelos e repetir as chamadas; criar testes estáveis de controle para medir AUC e a injeção de instabilidade; substituir o baseline por ferramentas como FlakeFlagger ou iDFlakies.
 

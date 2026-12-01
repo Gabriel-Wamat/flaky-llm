@@ -1,0 +1,28 @@
+id,repo,commit,test,categoria_a2,fix_tipo_a2,justificativa_ia
+C01,pytest-dev/pytest,7edc6b039,testing/test_debugging.py::TestPDB::test_pdb_and_capsys,Espera assíncrona,corrige,Aguarda o prompt antes do EOF.
+C02,pytest-dev/pytest,7edc6b039,testing/test_terminal.py::...slow_teardown_does_not_leak,Tempo,contorna,Aumenta o limite de duração permitido.
+C03,pytest-dev/pytest,3ad434465,src/_pytest/junitxml.py (criação de diretório),Concorrência,corrige,Cria o diretório com exist_ok e elimina a disputa entre verificação e criação.
+C04,pytest-dev/pytest,b47b488e3,testing/logging/test_reporting.py::test_collection_collect_only_live_logging,Tempo,contorna,Amplia a faixa de durações aceitas na saída.
+C05,pytest-dev/pytest,c8cfff6de,testing/acceptance_test.py::test_warn_on_async_function,Vazamento de recurso,corrige,Fecha a corrotina para impedir o aviso tardio de descarte.
+C06,pytest-dev/pytest,1ae4182e1,testing/test_stepwise.py,Vazamento de recurso,contorna,Filtra avisos intermitentes de recurso antes da asserção; o patch não identifica o recurso responsável.
+C07,pytest-dev/pytest,94400a68b,src/_pytest/terminal.py (resumo de warnings),Coleção sem ordem,corrige,Preserva a ordem de inserção no resumo dos avisos.
+C08,pytest-dev/pytest,5a5fd01eb,testing/test_faulthandler.py::test_timeout[True],Concorrência,contorna,Hipótese de baixa confiança: o processo cai ao capturar as pilhas das threads. O skip é explícito; a causa permanece em aberto na issue 7022.
+C09,pytest-dev/pytest,c3e6e2e8c,testing/acceptance_test.py::TestDurations,Tempo,corrige,Controla o relógio e o avanço do tempo no teste de duração.
+C10,pytest-dev/pytest,81a9df6ed,testing/test_faulthandler.py::test_timeout,Tempo,contorna,Prolonga a espera real no CI.
+C11,pytest-dev/pytest,1780924b2,testing/test_junitxml.py (testes de tempo),Tempo,corrige,Isola as funções de relógio usadas nas medições e permite controlar o tempo nos testes.
+C12,pytest-dev/pytest,0db9dade6,testing/test_pastebin.py::test_non_ascii_paste_text,Rede,corrige,A fixture intercepta a chamada externa ao pastebin.
+C13,pytest-dev/pytest,0bccfc44a,testing/test_junitxml.py::test_setup_error_captures (tempo),Tempo,contorna,As duas tentativas ajustam arredondamento e intervalos aceitos mantendo o relógio real.
+C14,pytest-dev/pytest,480814584,testing/python/fixture.py::test_request_garbage (xdist),Concorrência,contorna,A falha é associada à execução com xdist; o patch aplica xfail quando o plugin está instalado. O mecanismo exato é incerto.
+C15,pytest-dev/pytest,fa76a5c8f,testing/python/fixture.py::test_request_garbage (Windows/Py2),Dependência de plataforma,corrige,"As tentativas para Python 2 e Windows culminam em identificar o objeto pelo tipo, eliminando a dependência da representação textual."
+C16,pytest-dev/pytest,486ded3fc,testing/acceptance_test.py::TestDurations,Tempo,contorna,Remove a asserção sobre a ausência de um teste no relatório de durações.
+C17,pytest-dev/pytest,6e57d123b,testing/python/metafunc.py::test_idval_hypothesis,Tempo,contorna,A mesma entrada excedeu o prazo de 400 ms apenas na primeira execução segundo a issue 3707; o patch marca xfail no Windows.
+C18,pytest-dev/pytest,f8f22d29e,testing/test_stepwise.py,Dependência de ambiente,corrige,Configura um cache próprio para impedir a interferência do cache externo do tox. Estado de execuções anteriores também é uma interpretação possível.
+C19,pytest-dev/pytest,a546a612b,src/_pytest/fixtures.py (reorder_items),Coleção sem ordem,corrige,Ordena os índices e substitui conjuntos por estruturas de ordem determinística.
+C20,pytest-dev/pytest,04deea3c6,testing/test_tmpdir.py (get_user fallback),Dependência de ambiente,corrige,Controla getuid e remove as quatro variáveis que identificam o usuário.
+C21,pytest-dev/pytest,438ea8613,testing/test_junitxml.py::test_timing_function,Tempo,contorna,Arredonda a duração medida antes da comparação.
+C22,pallets/flask,6d65595a,tests/test_cli.py::test_lazy_load_error,Concorrência,corrige,Adquire o lock do carregador antes de consultar a exceção da tarefa em segundo plano.
+C23,pallets/flask,b2b60450,tests/test_cli.py::test_lazy_load_error (PyPy),Dependência de plataforma,contorna,O xfail é específico do PyPy. O diff identifica o ambiente afetado; a causa interna continua incerta.
+C24,pallets/flask,cf3089a8,src/flask/cli.py::find_best_app,Coleção sem ordem,corrige,Troca o conjunto de nomes de fábricas por uma tupla com precedência definida.
+C25,psf/requests,b227e3cb,tests/testserver/server.py,Dependência de plataforma,corrige,Usa backlog positivo para evitar diferenças entre plataformas no comportamento de listen(0).
+C26,psf/requests,80aee7a2,test_requests.py::test_connection_error_invalid_port,Rede,contorna,Limita a espera por uma conexão externa mantendo a dependência da rede.
+C27,psf/requests,5e861033,tests/test_requests.py::test_auth_is_stripped_on_redirect_off_host,Rede,contorna,Marca falhas de conexão como esperadas quando o teste depende de internet.
